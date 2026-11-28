@@ -31,7 +31,8 @@
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>',
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.3-9A5.4 5.4 0 0 1 12 6a5.4 5.4 0 0 1 9.3 5.5c-1.8 4.3-9.3 9-9.3 9z"/></svg>',
-    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.3-4 4.1-6 7.5-6s6.2 2 7.5 6"/></svg>'
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.3-4 4.1-6 7.5-6s6.2 2 7.5 6"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>'
   };
   window.ICON = ICON;
   const fmtPrice = n => "\u20B9" + Number(n || 0).toLocaleString("en-IN");
@@ -68,6 +69,9 @@
           </a>
           <nav class="main-nav" aria-label="Primary"><ul>${navLinks}</ul></nav>
           <div class="header-actions">
+            <button class="icon-btn" type="button" data-open-search aria-label="Search collections" aria-expanded="false" aria-controls="navSearch">
+              ${ICON.search}
+            </button>
             <button class="icon-btn" type="button" data-open-wishlist aria-label="Open wishlist">
               ${ICON.heart}<span class="badge" data-wishlist-count>0</span>
             </button>
@@ -81,6 +85,24 @@
           </div>
         </div>
       </header>
+      <div class="nav-search-sheet" id="navSearch" aria-hidden="true">
+        <div class="nav-search-backdrop" data-close-search></div>
+        <div class="nav-search-inner">
+          <div class="container wide">
+            <form class="nav-search-form" data-home-search role="search" autocomplete="off">
+              <div class="hero-search-bar">
+                ${ICON.search}
+                <label class="sr-only" for="navSearchInput">Search mattresses, sofas, beds, wardrobes</label>
+                <input id="navSearchInput" type="search" name="q" placeholder="Search mattresses, sofas, beds, wardrobes..." data-home-search-input>
+                <button class="hs-clear" type="button" data-home-search-clear aria-label="Clear search" hidden>&times;</button>
+                <button class="hs-submit" type="submit">Search</button>
+                <button class="nav-search-close" type="button" data-close-search aria-label="Close search">${ICON.close}</button>
+              </div>
+              <div class="hs-panel" data-home-search-panel hidden></div>
+            </form>
+          </div>
+        </div>
+      </div>
       <div class="menu-panel" id="menuPanel" aria-hidden="true">
         <nav aria-label="Mobile"><ol>${NAV.map(n => `<li><a href="${n.href}">${n.label}</a></li>`).join("")}</ol></nav>
         <div class="menu-panel-foot">
@@ -1475,16 +1497,33 @@
     wrap.innerHTML = list.map(productCard).join("");
   }
 
-  /* Home page live search */
+  /* Navbar live search */
   function homeSearch() {
-    const form = $("[data-home-search]");
-    if (!form) return;
+    const sheet = $("#navSearch");
+    const form = $("[data-home-search]", sheet || document);
+    if (!sheet || !form) return;
     const input = $("[data-home-search-input]", form);
     const clearBtn = $("[data-home-search-clear]", form);
     const panel = $("[data-home-search-panel]", form);
+    const trigger = $("[data-open-search]");
     const trending = ["Mattress", "Sofa", "Almirah", "Bed", "Pillow", "Dining", "Luggage"];
 
-    const close = () => { panel.hidden = true; };
+    const open = () => {
+      closeDrawers();
+      closeAuthModal();
+      closeProfileModal();
+      sheet.classList.add("is-open");
+      sheet.setAttribute("aria-hidden", "false");
+      if (trigger) trigger.setAttribute("aria-expanded", "true");
+      $("#siteHeader").classList.remove("is-hidden");
+      render();
+      setTimeout(() => input.focus(), 40);
+    };
+    const close = () => {
+      sheet.classList.remove("is-open");
+      sheet.setAttribute("aria-hidden", "true");
+      if (trigger) trigger.setAttribute("aria-expanded", "false");
+    };
     const render = () => {
       const q = input.value.trim();
       clearBtn.hidden = !q;
@@ -1523,7 +1562,13 @@
     };
 
     let deb;
-    input.addEventListener("focus", render);
+    document.addEventListener("click", e => {
+      if (e.target.closest("[data-open-search]")) {
+        if (sheet.classList.contains("is-open")) close(); else open();
+        return;
+      }
+      if (e.target.closest("[data-close-search]")) { close(); return; }
+    });
     input.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(render, 90); });
     clearBtn.addEventListener("click", () => { input.value = ""; input.focus(); render(); });
     panel.addEventListener("click", e => {
@@ -1536,8 +1581,13 @@
       const q = input.value.trim();
       location.href = q ? `collections.html?q=${encodeURIComponent(q)}` : "collections.html";
     });
-    document.addEventListener("click", e => { if (!form.contains(e.target)) close(); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && sheet.classList.contains("is-open")) close();
+      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName))) {
+        e.preventDefault();
+        open();
+      }
+    });
   }
 
   /* Collections page */

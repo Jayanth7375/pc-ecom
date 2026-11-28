@@ -1,10 +1,27 @@
 {
   "name": "P Chinnakannu Nadar Firm",
   "short_name": "PCN Firm",
-  "description": "Sleepwell Gallery and Godrej Interio, Thoothukudi. Since 1947.",
+  "description": "Sleepwell Gallery and Godrej Interio, 274 WGC Road, Thoothukudi. Since 1947.",
   "start_url": "index.html",
   "display": "standalone",
   "background_color": "#f7f2ea",
   "theme_color": "#15120f",
-  "icons": [{ "src": "assets/img/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [
+    {
+      "src": "assets/img/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/img/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
 }

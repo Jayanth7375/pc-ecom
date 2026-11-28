@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.chinnakannunadarfirm.com/sitemap.xml
+Sitemap: https://kungumapriyaamkp.github.io/PCNF-Furni/sitemap.xml

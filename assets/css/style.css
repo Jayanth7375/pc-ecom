@@ -523,31 +523,49 @@ h1, h2, h3, h4, h5, p, figure, blockquote { margin: 0; }
 .on-dark .pillar p { color: rgba(247, 242, 234, .6); }
 
 /* --------------------------------------------------------------------------
-   Quote / testimonial slider
+   Quote / testimonial slideshow
    -------------------------------------------------------------------------- */
 .testimonials { text-align: center; }
-.google-reviews-logo { width: clamp(140px, 14vw, 185px); height: auto; margin: 0 auto 28px; transition: transform .4s var(--ease); }
+.google-reviews-logo { width: clamp(140px, 14vw, 185px); height: auto; margin: 0 auto 32px; transition: transform .35s var(--ease); }
 .google-reviews-logo:hover { transform: scale(1.04); }
-.testimonials .stars { display: inline-flex; gap: 6px; color: var(--brass-2); margin: 30px 0 20px; }
-.testimonials .stars svg { width: 16px; height: 16px; fill: currentColor; }
-.t-viewport { position: relative; min-height: 340px; max-width: 1040px; margin: 0 auto; }
-.t-slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 1s var(--ease), visibility 1s; display: flex; flex-direction: column; align-items: center; }
-.t-slide.is-active { opacity: 1; visibility: visible; position: relative; }
-.t-slide blockquote { font-family: var(--serif); font-size: clamp(1.7rem, 3.4vw, 3rem); line-height: 1.22; letter-spacing: -.005em; }
-.t-slide blockquote::before { content: "\201C"; display: block; font-size: 1.8em; line-height: .6; color: var(--brass); margin-bottom: 18px; }
-.t-slide cite { display: block; margin-top: 32px; font-style: normal; font-size: 13px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: #f3d79e; }
-.t-slide cite span { display: block; color: rgba(247, 242, 234, .88); font-size: 11.5px; font-weight: 500; margin-top: 8px; letter-spacing: .22em; }
-.t-controls { display: flex; justify-content: center; align-items: center; gap: 26px; margin-top: 44px; }
+.t-viewport { position: relative; overflow: hidden; width: 100%; margin: 0 auto; touch-action: pan-y; }
+.t-track { display: flex; gap: 22px; transition: transform .65s var(--ease); will-change: transform; }
+.t-slide {
+  flex: 0 0 calc((100% - 44px) / 3);
+  background: var(--ink-2);
+  border: 1px solid rgba(243, 215, 158, .18);
+  padding: 32px 28px 28px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 280px;
+  transition: border-color .35s var(--ease), background .35s var(--ease);
+}
+.t-slide:hover { border-color: rgba(243, 215, 158, .48); background: var(--ink-3); }
+.t-slide-stars { display: inline-flex; gap: 4px; color: #f5b82e; margin-bottom: 18px; }
+.t-slide-stars svg { width: 14px; height: 14px; fill: currentColor; }
+.t-slide blockquote { font-family: var(--serif); font-size: clamp(1.25rem, 1.65vw, 1.55rem); line-height: 1.38; color: var(--ivory); margin-bottom: 24px; }
+.t-slide cite { display: block; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line-light); font-style: normal; font-size: 12.5px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: #f3d79e; }
+.t-slide cite span { display: block; color: rgba(247, 242, 234, .82); font-size: 11px; font-weight: 500; margin-top: 5px; letter-spacing: .18em; }
+.t-controls { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 34px; }
 .circle-btn {
-  width: 58px; height: 58px; border-radius: 50%; border: 1px solid rgba(247, 242, 234, .42); color: var(--ivory); display: grid; place-items: center;
+  width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(247, 242, 234, .42); color: var(--ivory); display: grid; place-items: center;
   transition: background .35s var(--ease), border-color .35s var(--ease), color .35s;
 }
 .circle-btn:hover { background: var(--brass); border-color: var(--brass); color: var(--ivory); }
 .circle-btn svg { width: 20px; height: 10px; }
 .circle-btn.prev svg { transform: rotate(180deg); }
 .light-bg .circle-btn { border-color: var(--line); color: var(--ink); }
-.t-count { font-family: var(--serif); font-size: 21px; font-style: italic; min-width: 70px; color: rgba(247, 242, 234, .88); }
+.t-count { font-family: var(--serif); font-size: 20px; font-style: italic; min-width: 72px; color: rgba(247, 242, 234, .88); }
 .t-count b { font-weight: 500; color: #f3d79e; }
+@media (max-width: 1024px) {
+  .t-slide { flex: 0 0 calc((100% - 22px) / 2); }
+}
+@media (max-width: 680px) {
+  .t-track { gap: 16px; }
+  .t-slide { flex: 0 0 100%; min-height: 230px; padding: 26px 22px; }
+}
 
 /* --------------------------------------------------------------------------
    Gallery

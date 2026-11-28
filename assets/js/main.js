@@ -619,31 +619,71 @@
   }
 
   /* ------------------------------------------------------------------
-     Testimonials
+     Testimonials slideshow
      ------------------------------------------------------------------ */
   function testimonials() {
     const wrap = $("[data-testimonials]");
     if (!wrap || !window.TESTIMONIALS) return;
     const list = window.TESTIMONIALS;
     const vp = $(".t-viewport", wrap);
-    vp.innerHTML = list.map((t, k) => `
-      <div class="t-slide${k === 0 ? " is-active" : ""}" role="group" aria-roledescription="slide" aria-label="${k + 1} of ${list.length}">
-        <blockquote>${t.quote}</blockquote>
+    const stars5 = ICON.star.repeat(5);
+    vp.innerHTML = `<div class="t-track">${list.map((t, k) => `
+      <article class="t-slide" role="group" aria-roledescription="slide" aria-label="${k + 1} of ${list.length}">
+        <div>
+          <div class="t-slide-stars" aria-label="5 out of 5 stars">${stars5}</div>
+          <blockquote>"${t.quote}"</blockquote>
+        </div>
         <cite>${t.name}<span>${t.meta}</span></cite>
-      </div>`).join("");
-    const slides = $$(".t-slide", vp);
+      </article>`).join("")}</div>`;
+
+    const track = $(".t-track", vp);
+    const slides = $$(".t-slide", track);
     const count = $(".t-count", wrap);
-    let i = 0, timer;
-    const go = n => {
-      slides[i].classList.remove("is-active");
-      i = (n + slides.length) % slides.length;
-      slides[i].classList.add("is-active");
-      if (count) count.innerHTML = `<b>${String(i + 1).padStart(2, "0")}</b> / ${String(slides.length).padStart(2, "0")}`;
-      clearInterval(timer); timer = setInterval(() => go(i + 1), 7000);
+    let i = 0, timer = null, paused = false;
+
+    const perView = () => (window.innerWidth <= 680 ? 1 : window.innerWidth <= 1024 ? 2 : 3);
+    const maxIndex = () => Math.max(0, slides.length - perView());
+
+    const position = () => {
+      const gap = parseFloat(getComputedStyle(track).gap) || 22;
+      const cardW = slides[0] ? slides[0].getBoundingClientRect().width : 0;
+      const maxI = maxIndex();
+      if (i > maxI) i = maxI;
+      track.style.transform = `translate3d(${-(i * (cardW + gap)).toFixed(1)}px, 0, 0)`;
+      if (count) count.innerHTML = `<b>${String(i + 1).padStart(2, "0")}</b> / ${String(maxI + 1).padStart(2, "0")}`;
     };
+
+    const startTimer = () => {
+      clearInterval(timer);
+      if (reduceMotion) return;
+      timer = setInterval(() => { if (!paused) go(i + 1); }, 3600);
+    };
+
+    const go = n => {
+      const maxI = maxIndex();
+      if (n > maxI) i = 0;
+      else if (n < 0) i = maxI;
+      else i = n;
+      position();
+      startTimer();
+    };
+
     $(".prev", wrap).addEventListener("click", () => go(i - 1));
     $(".next", wrap).addEventListener("click", () => go(i + 1));
-    go(0);
+    wrap.addEventListener("mouseenter", () => (paused = true));
+    wrap.addEventListener("mouseleave", () => (paused = false));
+    window.addEventListener("resize", position, { passive: true });
+
+    let sx = 0;
+    vp.addEventListener("touchstart", e => { sx = e.touches[0].clientX; paused = true; }, { passive: true });
+    vp.addEventListener("touchend", e => {
+      const dx = e.changedTouches[0].clientX - sx;
+      paused = false;
+      if (Math.abs(dx) > 40) go(dx < 0 ? i + 1 : i - 1);
+    }, { passive: true });
+
+    position();
+    startTimer();
   }
 
   /* ------------------------------------------------------------------

@@ -104,6 +104,11 @@
       </div>
       <div class="menu-panel" id="menuPanel" aria-hidden="true">
         <nav aria-label="Mobile"><ol>${NAV.map(n => `<li><a href="${n.href}">${n.label}</a></li>`).join("")}</ol></nav>
+        <div class="menu-quick-actions">
+          <button type="button" class="menu-pill" data-menu-open-wishlist>${ICON.heart}<span>Wishlist</span></button>
+          <button type="button" class="menu-pill" data-menu-open-profile>${ICON.user}<span>Profile</span></button>
+          <a class="menu-pill" href="${waLink("Hello, I would like to enquire about your collections.")}" target="_blank" rel="noopener">${ICON.whatsapp}<span>WhatsApp</span></a>
+        </div>
         <div class="menu-panel-foot">
           <div><strong>Visit</strong>${addressText}</div>
           <div><strong>Call</strong><a href="tel:${SITE.phoneLinks[0]}">${SITE.phones[0]}</a><br><a href="tel:${SITE.phoneLinks[1]}">${SITE.phones[1]}</a></div>
@@ -475,7 +480,11 @@
       if (open) h.classList.remove("is-hidden");
     };
     toggle.addEventListener("click", () => setMenu(!body.classList.contains("menu-open")));
-    panel.addEventListener("click", e => { if (e.target.closest("a")) setMenu(false); });
+    panel.addEventListener("click", e => {
+      if (e.target.closest("a")) { setMenu(false); return; }
+      if (e.target.closest("[data-menu-open-wishlist]")) { setMenu(false); openWishlistDrawer(); return; }
+      if (e.target.closest("[data-menu-open-profile]")) { setMenu(false); openProfileModal("info"); return; }
+    });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && body.classList.contains("menu-open")) setMenu(false); });
   }
 

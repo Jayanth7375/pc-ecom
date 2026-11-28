@@ -1445,8 +1445,95 @@ h1, h2, h3, h4, h5, p, figure, blockquote { margin: 0; }
   display: inline-block; padding: 6px 16px; border: 1px solid var(--brass);
   font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--brass-3); margin-bottom: 14px;
 }
-.co-receipt-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(28px, 4vw, 56px); padding-top: 34px; }
+.co-receipt-grid { display: grid; grid-template-columns: minmax(290px, 360px) 1fr; gap: clamp(28px, 4.5vw, 60px); padding-top: 36px; align-items: start; }
+.co-printer-col { display: flex; flex-direction: column; align-items: center; }
 .co-rec-items { margin-top: 14px; border-top: 1px solid var(--line); }
+
+/* --------------------------------------------------------------------------
+   Interactive Thermal Receipt Printer
+   -------------------------------------------------------------------------- */
+.rp-stage { width: 100%; display: flex; justify-content: center; }
+.rp-card {
+  position: relative; width: min(100%, 336px); min-height: 496px;
+  user-select: none; -webkit-user-select: none; overflow: hidden;
+  border-radius: 24px; border: 1px solid rgba(196,158,101,.28);
+  background: #14110e; color: #f6f2ea;
+  box-shadow: 0 26px 56px -22px rgba(21,18,15,.45);
+}
+.rp-clip { position: absolute; left: 0; right: 0; bottom: 0; top: 64px; overflow: hidden; }
+.rp-clip.is-torn { overflow: visible; }
+
+.rp-paper {
+  position: absolute; top: 0; left: 50%; width: 264px; margin-left: -132px;
+  background: #fcfbf8; color: #221e1a;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 12px 28px -12px rgba(0,0,0,.35);
+  outline: none; transform-origin: 0 0; touch-action: none; will-change: transform;
+}
+.rp-paper:focus-visible { box-shadow: 0 0 0 2px var(--brass-2), 0 12px 28px -12px rgba(0,0,0,.35); }
+.rp-paper.is-hanging { cursor: grab; }
+.rp-paper.is-hanging:active, .rp-paper.is-held { cursor: grabbing; }
+.rp-paper.is-gone { visibility: hidden; }
+
+.rp-perf {
+  position: absolute; left: 6px; right: 6px; top: 4px;
+  border-top: 2px dotted #c9c2b6; pointer-events: none;
+}
+
+.rp-body {
+  padding: 24px 20px 30px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 11px; line-height: 15px; color: #27221d;
+}
+.rp-merchant { text-align: center; font-weight: 700; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: #15120f; }
+.rp-subline { text-align: center; color: #71685e; font-size: 10px; margin-top: 2px; }
+.rp-dash { margin: 8px 0; overflow: hidden; white-space: nowrap; color: #b5aca0; letter-spacing: .04em; }
+.rp-row { display: flex; justify-content: space-between; gap: 10px; }
+.rp-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-muted { color: #6e655b; }
+.rp-total { margin-top: 4px; display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; color: #15120f; }
+.rp-barcode { margin-top: 16px; display: flex; height: 34px; justify-content: center; gap: 1px; }
+.rp-bar { display: block; height: 100%; background: #1e1a16; }
+.rp-bar.is-gap { background: transparent; }
+.rp-thanks { margin-top: 12px; text-align: center; color: #71685e; font-size: 10.5px; }
+
+.rp-housing {
+  position: absolute; left: 0; right: 0; top: 0; height: 64px; z-index: 2;
+  background: #1d1814; border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.rp-housing-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 15px 20px 0; font-size: 11.5px;
+}
+.rp-housing-name { font-weight: 600; color: #f4efe6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-housing-status { color: var(--brass-2); font-size: 10.5px; letter-spacing: .06em; white-space: nowrap; }
+.rp-slot {
+  position: absolute; left: 26px; right: 26px; bottom: 8px; height: 5px;
+  border-radius: 999px; background: #070605;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.06);
+}
+
+.rp-tear-kbd {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+}
+.rp-tear-kbd:focus {
+  position: absolute; width: auto; height: auto; clip: auto; right: 16px; bottom: 16px; z-index: 4;
+  padding: 7px 14px; border-radius: 999px; background: var(--ivory); color: var(--ink);
+  font-size: 11px; font-weight: 600;
+}
+
+.rp-footer-cta {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+  display: flex; justify-content: center; padding: 20px;
+  transition: opacity .2s ease-out;
+}
+.rp-footer-cta.is-hidden { opacity: 0; pointer-events: none; }
+.rp-reprint-btn {
+  border-radius: 999px; padding: 10px 20px; background: #f6f2ea; color: #15120f;
+  font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  transition: background .18s ease, color .18s ease;
+}
+.rp-reprint-btn:hover { background: var(--brass-2); color: #15120f; }
 
 @media (max-width: 960px) {
   .co-page-grid, .co-receipt-grid { grid-template-columns: 1fr; }
@@ -1459,7 +1546,8 @@ h1, h2, h3, h4, h5, p, figure, blockquote { margin: 0; }
   .co-steps { gap: 14px; }
 }
 @media print {
-  .site-header, .site-footer, .float-actions, .page-hero .breadcrumb, .co-steps, .co-receipt .hero-actions { display: none !important; }
+  .site-header, .site-footer, .float-actions, .page-hero .breadcrumb, .co-steps, .co-receipt .hero-actions, .co-printer-col { display: none !important; }
   body { background: #fff; }
   .co-receipt { border: 0; padding: 0; background: #fff; }
+  .co-receipt-grid { grid-template-columns: 1fr; }
 }

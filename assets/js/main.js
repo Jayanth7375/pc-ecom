@@ -1081,7 +1081,10 @@
           <div class="order-items">${rows}</div>
           <div class="order-foot">
             <span>${o.coupon ? `Coupon ${o.coupon} applied` : "Complimentary showroom delivery"}</span>
-            <b>Total: ${fmtPrice(o.total)}</b>
+            <div style="display:flex;align-items:center;gap:12px">
+              <b>Total: ${fmtPrice(o.total)}</b>
+              <a class="mini-btn" href="checkout.html?order=${encodeURIComponent(o.orderId)}">Receipt</a>
+            </div>
           </div>
         </div>`;
       }).join("");
@@ -1819,6 +1822,411 @@
   }
 
   /* ------------------------------------------------------------------
+     Interactive Thermal Receipt Printer (physics port of ReceiptPrinter)
+     ------------------------------------------------------------------ */
+  function createReceiptPrinter(host, opts) {
+    if (!host) return null;
+    const SLOT_Y = 64;
+    const LINE = 15;
+    const FEED_RATE = 34;
+    const LINE_PAUSE = 0.055;
+    const LINE_JITTER = 0.05;
+    const STEP = 1 / 120;
+    const GRAVITY = 2600;
+    const DAMPING = 0.996;
+    const MAX_PULL = 18;
+    const TEAR_DRAG = 72;
+    const TEAR_SPEED = 900;
+    const GLIDE = 0.35;
+    const REST_EPSILON = 0.02;
+    const TOOTH = 8;
+    const BARS = [
+      2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 2, 1, 1, 2, 1,
+      3, 1, 1, 2, 2, 1, 1, 3, 1, 2
+    ];
+
+    const edge = side =>
+      `conic-gradient(from ${side === "bottom" ? "-45deg at 50% 100%" : "135deg at 50% 0"}, #0000, #000 1deg 89deg, #0000 90deg) 50% ${side === "bottom" ? "100%" : "0"} / ${TOOTH}px ${TOOTH / 2}px repeat-x`;
+    const FILL = `linear-gradient(#000 0 0) 0 ${TOOTH / 2}px / 100% calc(100% - ${TOOTH}px) no-repeat`;
+    const MASK_RESTING = `${edge("bottom")}, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - ${TOOTH / 2}px) no-repeat`;
+    const MASK_TORN = `${edge("top")}, ${edge("bottom")}, ${FILL}`;
+
+    const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const damp = (d, max) => max * (1 - Math.exp(-d / max));
+    const turn = (px, py, a) => { const c = Math.cos(a), sn = Math.sin(a); return [px * c - py * sn, px * sn + py * c]; };
+    const haptic = (ms = 10) => { if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(ms); };
+
+    const merchant = opts.merchant || SITE.name;
+    const order = opts.order || "#PCN-1947";
+    const date = opts.date || new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const items = opts.items || [];
+    const subtotal = opts.subtotal != null ? opts.subtotal : items.reduce((s, it) => s + it.quantity * it.price, 0);
+    const discount = opts.discount || 0;
+    const coupon = opts.coupon || "";
+    const total = opts.total != null ? opts.total : Math.max(0, subtotal - discount);
+    const payment = opts.payment || "Showroom Order";
+    const autoPrint = opts.autoPrint !== false;
+
+    const money = n => Number(n || 0).toLocaleString("en-IN");
+    const dashes = "- ".repeat(26);
+    const itemsHtml = items.map(it =>
+      `<p class="rp-row"><span class="rp-row-name">${it.quantity} x ${esc(it.name)}</span><span class="rp-num">${money(it.quantity * it.price)}</span></p>`
+    ).join("");
+    const barsHtml = BARS.map((w, i) =>
+      `<span class="rp-bar${i % 2 ? " is-gap" : ""}" style="width:${w}px"></span>`
+    ).join("");
+
+    host.innerHTML = `
+      <div class="rp-card" data-rp-card>
+        <div class="rp-clip" data-rp-clip>
+          <div class="rp-paper" data-rp-paper role="document" tabindex="0" aria-label="Receipt from ${esc(merchant)}, order ${esc(order)}">
+            <span class="rp-perf" data-rp-perf aria-hidden="true"></span>
+            <div class="rp-body">
+              <p class="rp-merchant">${esc(merchant)}</p>
+              <p class="rp-subline">274, WGC Road . Thoothukudi</p>
+              <p class="rp-subline">${esc(date)}</p>
+              <p class="rp-subline">Order ${esc(order)}</p>
+              <p class="rp-dash" aria-hidden="true">${dashes}</p>
+              ${itemsHtml}
+              <p class="rp-dash" aria-hidden="true">${dashes}</p>
+              <p class="rp-row rp-muted"><span>Subtotal</span><span class="rp-num">&#8377;${money(subtotal)}</span></p>
+              ${discount > 0 ? `<p class="rp-row rp-muted"><span>Coupon (${esc(coupon)})</span><span class="rp-num">-&#8377;${money(discount)}</span></p>` : ""}
+              <p class="rp-row rp-muted"><span>Delivery</span><span>Complimentary</span></p>
+              <p class="rp-row rp-muted"><span>Payment</span><span class="rp-row-name" style="max-width:130px;text-align:right">${esc(payment)}</span></p>
+              <p class="rp-total"><span>Total</span><span class="rp-num">&#8377;${money(total)}</span></p>
+              <div class="rp-barcode" aria-hidden="true">${barsHtml}</div>
+              <p class="rp-thanks">Thank you . Est. 1947</p>
+            </div>
+          </div>
+        </div>
+        <div class="rp-housing" data-rp-housing>
+          <div class="rp-housing-bar">
+            <span class="rp-housing-name">${esc(merchant)}</span>
+            <span class="rp-housing-status" data-rp-status aria-live="polite">Ready</span>
+          </div>
+          <div class="rp-slot" aria-hidden="true"></div>
+        </div>
+        <button type="button" class="rp-tear-kbd" data-rp-tear-kbd hidden>Tear off receipt</button>
+        <div class="rp-footer-cta" data-rp-cta>
+          <button type="button" class="rp-reprint-btn" data-rp-print>Print receipt</button>
+        </div>
+      </div>`;
+
+    const card = $("[data-rp-card]", host);
+    const clip = $("[data-rp-clip]", host);
+    const paper = $("[data-rp-paper]", host);
+    const perf = $("[data-rp-perf]", host);
+    const printer = $("[data-rp-housing]", host);
+    const statusEl = $("[data-rp-status]", host);
+    const tearKbd = $("[data-rp-tear-kbd]", host);
+    const ctaWrap = $("[data-rp-cta]", host);
+    const printBtn = $("[data-rp-print]", host);
+
+    const s = {
+      phase: "idle",
+      torn: false,
+      width: 0,
+      height: 0,
+      slotX: 0,
+      cx: 0, cy: 0, pcx: 0, pcy: 0,
+      angle: 0, spin: 0,
+      hx: 0, hy: 0, hingeX: 0, hingeY: 0,
+      hidden: 0, feedTarget: 0, pause: 0,
+      pointerId: -1,
+      grabX: 0, grabY: 0, startX: 0, startY: 0,
+      samples: [],
+      raf: 0, last: 0, carry: 0,
+      visible: true,
+      reduceMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    };
+
+    const syncUI = () => {
+      const mask = s.torn ? MASK_TORN : MASK_RESTING;
+      paper.style.mask = mask;
+      paper.style.webkitMask = mask;
+      clip.classList.toggle("is-torn", s.torn);
+      perf.hidden = s.torn;
+      paper.classList.toggle("is-hanging", s.phase === "hanging");
+      paper.classList.toggle("is-held", s.phase === "held");
+      paper.classList.toggle("is-gone", s.phase === "idle" && s.torn);
+      tearKbd.hidden = s.phase !== "hanging";
+      ctaWrap.classList.toggle("is-hidden", s.phase !== "idle");
+      printBtn.disabled = s.phase !== "idle";
+      printBtn.tabIndex = s.phase === "idle" ? 0 : -1;
+      printBtn.textContent = s.torn ? "Print another" : "Print receipt";
+      statusEl.textContent = s.phase === "printing"
+        ? "Printing..."
+        : s.phase === "hanging"
+          ? "Pull down to tear"
+          : "Ready";
+    };
+
+    const setPhase = next => { s.phase = next; syncUI(); };
+
+    const draw = () => {
+      const [ox, oy] = turn(s.width / 2, s.height / 2, s.angle);
+      const left = s.slotX - s.width / 2;
+      const tx = s.cx - ox - left;
+      const ty = s.cy - oy - SLOT_Y;
+      paper.style.transform = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) rotate(${s.angle.toFixed(4)}rad)`;
+    };
+
+    const hangAt = angle => {
+      const [dx, dy] = turn(s.width / 2 - s.hingeX, s.height / 2 - s.hingeY, angle);
+      return [s.hx + dx, s.hy + dy];
+    };
+
+    const placeAtSlot = pull => {
+      s.hingeX = s.width / 2;
+      s.hingeY = 0;
+      s.hx = s.slotX;
+      s.hy = SLOT_Y + pull;
+      const [cx, cy] = hangAt(0);
+      s.cx = cx; s.cy = cy; s.pcx = cx; s.pcy = cy; s.angle = 0;
+    };
+
+    const measure = () => {
+      s.width = paper.offsetWidth || 264;
+      s.height = paper.offsetHeight || 360;
+      card.style.minHeight = Math.max(480, SLOT_Y + s.height + 44) + "px";
+      s.slotX = card.clientWidth / 2;
+    };
+
+    const stepPrinting = dt => {
+      if (s.pause > 0) s.pause -= dt;
+      else if (s.feedTarget > 0) {
+        s.feedTarget = Math.max(0, s.feedTarget - LINE);
+        s.pause = LINE_PAUSE + Math.random() * LINE_JITTER;
+      }
+      s.hidden += (s.feedTarget - s.hidden) * Math.min(1, FEED_RATE * dt);
+      if (Math.abs(s.hidden - s.feedTarget) < 0.05) s.hidden = s.feedTarget;
+      placeAtSlot(-s.hidden);
+      const buzz = s.pause > 0 ? 0 : Math.sin(performance.now() / 9) * 0.4;
+      printer.style.transform = `translate3d(${buzz.toFixed(2)}px,0,0)`;
+      if (s.hidden === 0 && s.feedTarget === 0) {
+        printer.style.transform = "";
+        setPhase("hanging");
+        return 0;
+      }
+      return 1;
+    };
+
+    const stepPendulum = () => {
+      const vx = (s.cx - s.pcx) * DAMPING;
+      const vy = (s.cy - s.pcy) * DAMPING;
+      s.pcx = s.cx; s.pcy = s.cy;
+      s.cx += vx; s.cy += vy + GRAVITY * STEP * STEP;
+      const rod = Math.hypot(s.width / 2 - s.hingeX, s.height / 2 - s.hingeY);
+      const dx = s.cx - s.hx, dy = s.cy - s.hy;
+      const dist = Math.hypot(dx, dy) || 1;
+      s.cx = s.hx + (dx / dist) * rod;
+      s.cy = s.hy + (dy / dist) * rod;
+      const rest = Math.atan2(s.height / 2 - s.hingeY, s.width / 2 - s.hingeX);
+      s.angle = Math.atan2(s.cy - s.hy, s.cx - s.hx) - rest;
+      return Math.abs(vx) + Math.abs(vy);
+    };
+
+    const stepFalling = () => {
+      let vx = (s.cx - s.pcx) * DAMPING;
+      const vy = (s.cy - s.pcy) * DAMPING;
+      vx += Math.sin(s.angle) * Math.max(vy, 0) * GLIDE * STEP * 10;
+      s.pcx = s.cx; s.pcy = s.cy;
+      s.cx += vx; s.cy += vy + GRAVITY * STEP * STEP;
+      s.angle += s.spin * STEP;
+      s.spin *= 0.995;
+      const floor = (card.clientHeight || 480) + Math.hypot(s.width, s.height) / 2;
+      return s.cy > floor ? 0 : 1;
+    };
+
+    const stepPhysics = elapsed => {
+      let busy = 0;
+      s.carry += elapsed;
+      while (s.carry >= STEP) {
+        s.carry -= STEP;
+        if (s.phase === "falling") busy = stepFalling();
+        else if (s.phase === "hanging" || s.phase === "held") busy = stepPendulum();
+      }
+      return busy;
+    };
+
+    const tick = now => {
+      s.raf = 0;
+      const elapsed = s.last ? Math.min((now - s.last) / 1000, 0.05) : STEP;
+      s.last = now;
+      const busy = s.phase === "printing" ? stepPrinting(elapsed) : stepPhysics(elapsed);
+      draw();
+      if (s.phase === "falling" && busy === 0) {
+        setPhase("idle");
+        s.last = 0;
+        return;
+      }
+      const keep = s.phase === "printing" || s.phase === "falling" || s.pointerId >= 0 || busy > REST_EPSILON;
+      if (keep && s.visible) s.raf = requestAnimationFrame(tick);
+      else s.last = 0;
+    };
+
+    const wake = () => { if (!s.raf && s.visible) s.raf = requestAnimationFrame(tick); };
+
+    const print = () => {
+      measure();
+      s.torn = false;
+      if (s.reduceMotion) {
+        placeAtSlot(0);
+        draw();
+        setPhase("hanging");
+        return;
+      }
+      s.hidden = s.height;
+      s.feedTarget = s.height;
+      s.pause = 0.25;
+      placeAtSlot(-s.hidden);
+      draw();
+      setPhase("printing");
+      wake();
+    };
+
+    const tear = held => {
+      s.torn = true;
+      haptic(14);
+      if (printer.animate) {
+        printer.animate(
+          [{ transform: "translate3d(0,1.5px,0)" }, { transform: "translate3d(0,0,0)" }],
+          { duration: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
+        );
+      }
+      if (s.reduceMotion) { setPhase("idle"); return; }
+      setPhase(held ? "held" : "falling");
+      wake();
+    };
+
+    const localPoint = e => {
+      const r = card.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+
+    const toSheet = (x, y) => {
+      const [ox, oy] = turn(s.width / 2, s.height / 2, s.angle);
+      return turn(x - (s.cx - ox), y - (s.cy - oy), -s.angle);
+    };
+
+    const dragAttached = (x, y) => {
+      const pull = damp(Math.max(0, y - s.startY), MAX_PULL);
+      s.hingeX = s.width / 2; s.hingeY = 0;
+      s.hx = s.slotX; s.hy = SLOT_Y + pull;
+      const reach = Math.max(s.grabY, 24);
+      const angle = -Math.atan2(x - s.slotX - (s.grabX - s.width / 2), reach);
+      const [cx, cy] = hangAt(angle * 0.7);
+      s.pcx = s.cx; s.pcy = s.cy; s.cx = cx; s.cy = cy; s.angle = angle * 0.7;
+    };
+
+    const releaseVelocity = () => {
+      const first = s.samples[0] || { t: 0, x: 0, y: 0 };
+      const last = s.samples[s.samples.length - 1] || first;
+      const dt = Math.max((last.t - first.t) / 1000, 0.016);
+      return { vx: (last.x - first.x) / dt, vy: (last.y - first.y) / dt };
+    };
+
+    paper.addEventListener("pointerdown", e => {
+      if (s.phase !== "hanging" || (e.pointerType === "mouse" && e.button !== 0)) return;
+      const { x, y } = localPoint(e);
+      paper.setPointerCapture(e.pointerId);
+      s.pointerId = e.pointerId;
+      s.startX = x; s.startY = y;
+      const [gx, gy] = toSheet(x, y);
+      s.grabX = gx; s.grabY = gy;
+      s.samples = [{ t: e.timeStamp, x, y }];
+      wake();
+    });
+
+    paper.addEventListener("pointermove", e => {
+      if (s.pointerId !== e.pointerId) return;
+      const { x, y } = localPoint(e);
+      s.samples.push({ t: e.timeStamp, x, y });
+      if (s.samples.length > 5) s.samples.shift();
+      if (s.phase === "hanging") {
+        if (y - s.startY > TEAR_DRAG) {
+          s.hingeX = s.grabX; s.hingeY = s.grabY;
+          s.hx = x; s.hy = y;
+          tear(true);
+        } else {
+          dragAttached(x, y);
+        }
+      } else if (s.phase === "held") {
+        s.hx = x; s.hy = y;
+      }
+      wake();
+    });
+
+    const onUp = e => {
+      if (s.pointerId !== e.pointerId) return;
+      s.pointerId = -1;
+      const { vx, vy } = releaseVelocity();
+      if (s.phase === "held") {
+        const prevAngle = s.angle;
+        stepPendulum();
+        s.spin = (s.angle - prevAngle) / STEP + vx * 0.002;
+        s.pcx = s.cx - vx * STEP * 0.6;
+        s.pcy = s.cy - vy * STEP * 0.6;
+        setPhase("falling");
+      } else if (s.phase === "hanging" && vy > TEAR_SPEED) {
+        s.pcx = s.cx - vx * STEP * 0.5;
+        s.pcy = s.cy - vy * STEP * 0.5;
+        s.spin = vx * 0.004;
+        tear(false);
+      } else if (s.phase === "hanging") {
+        s.hy = SLOT_Y;
+        s.pcx = s.cx; s.pcy = s.cy;
+      }
+      wake();
+    };
+    paper.addEventListener("pointerup", onUp);
+    paper.addEventListener("pointercancel", onUp);
+    paper.addEventListener("lostpointercapture", onUp);
+
+    tearKbd.addEventListener("click", () => {
+      if (s.phase === "hanging") { s.spin = 1.2; s.pcy = s.cy - 3; tear(false); }
+    });
+    printBtn.addEventListener("click", print);
+
+    let printed = false;
+    let onScreen = true;
+    const syncVis = () => {
+      s.visible = onScreen && !document.hidden;
+      if (!s.visible) { cancelAnimationFrame(s.raf); s.raf = 0; s.last = 0; return; }
+      if (autoPrint && !printed) { printed = true; print(); }
+      wake();
+    };
+    const io = new IntersectionObserver(entries => {
+      onScreen = entries[0].isIntersecting;
+      syncVis();
+    }, { threshold: 0.25 });
+    io.observe(card);
+
+    const onVis = () => syncVis();
+    const onResize = () => {
+      measure();
+      if (s.phase === "hanging") { placeAtSlot(0); draw(); }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("resize", onResize);
+
+    measure();
+    placeAtSlot(-s.height);
+    draw();
+    syncUI();
+
+    return {
+      print,
+      destroy() {
+        io.disconnect();
+        document.removeEventListener("visibilitychange", onVis);
+        window.removeEventListener("resize", onResize);
+        cancelAnimationFrame(s.raf);
+      }
+    };
+  }
+
+  /* ------------------------------------------------------------------
      Dedicated checkout page (checkout.html)
      ------------------------------------------------------------------ */
   function checkoutPage() {
@@ -1850,6 +2258,86 @@
     const chipsWrap = $("[data-cp-coupon-chips]", root);
     const submitBtn = $("[data-co-submit]", root);
     const submitText = $("[data-co-submit-text]", root);
+    const receiptPrinterHost = $("[data-receipt-printer]", receiptEl);
+    let activePrinter = null;
+
+    const showConfirmation = orderObj => {
+      workspace.hidden = true;
+      emptyEl.hidden = true;
+      receiptEl.hidden = false;
+      setStep(3);
+      const cust = orderObj.customer || {};
+      const custName = cust.name || (Account.user && Account.user.name) || "Patron";
+      const custPhone = cust.phone || (Account.user && Account.user.phone) || "";
+      const custAddr = cust.address || "274, WGC Road, Thoothukudi 628002";
+      const deliveryMode = cust.deliveryMode || "Home Delivery and Setup";
+      const slot = cust.slot || "Afternoon (1:00 PM to 5:00 PM)";
+      const paymentDetail = cust.payment || "Showroom Order";
+      const subtotal = orderObj.subtotal != null ? orderObj.subtotal : orderObj.items.reduce((s, it) => {
+        const p = PRODUCTS.find(x => x.id === it.id);
+        return s + ((p && p.price) || 0) * it.qty;
+      }, 0);
+      const discount = orderObj.discount || 0;
+      const total = orderObj.total != null ? orderObj.total : Math.max(0, subtotal - discount);
+
+      $("[data-rec-id]", receiptEl).textContent = `Order #${orderObj.orderId}`;
+      $("[data-rec-name]", receiptEl).textContent = custName.split(" ")[0];
+      $("[data-rec-items]", receiptEl).innerHTML = orderObj.items.map(it => {
+        const p = PRODUCTS.find(x => x.id === it.id) || { name: it.id, brand: "", price: 0, image: "" };
+        return `<div class="co-sum-item">
+          <img src="${p.image}" alt="${p.name}">
+          <div><h4>${p.name}</h4><div class="meta">${p.brand} . ${it.size} . Qty ${it.qty}</div></div>
+          <div class="price">${fmtPrice((p.price || 0) * it.qty)}</div>
+        </div>`;
+      }).join("");
+      $("[data-rec-sub]", receiptEl).textContent = fmtPrice(subtotal);
+      const recDiscRow = $("[data-rec-disc-row]", receiptEl);
+      if (discount > 0) {
+        recDiscRow.hidden = false;
+        $("[data-rec-disc]", receiptEl).textContent = "-" + fmtPrice(discount);
+      } else {
+        recDiscRow.hidden = true;
+      }
+      $("[data-rec-total]", receiptEl).textContent = fmtPrice(total);
+      $("[data-rec-meta]", receiptEl).innerHTML = `
+        <div><dt>Status</dt><dd>${orderObj.status || "Confirmed"}</dd></div>
+        <div><dt>Payment</dt><dd>${paymentDetail}</dd></div>
+        <div><dt>Customer</dt><dd>${custName}${custPhone ? "<br>" + custPhone : ""}</dd></div>
+        <div><dt>Delivery</dt><dd>${deliveryMode}<br>${custAddr}</dd></div>
+        <div><dt>Time Slot</dt><dd>${slot}</dd></div>`;
+
+      const lines = orderObj.items.map((it, k) => {
+        const p = PRODUCTS.find(x => x.id === it.id) || { name: it.id, brand: "", price: 0 };
+        return `${k + 1}. ${p.name} (${p.brand}), Size: ${it.size}, Qty: ${it.qty} . ${fmtPrice((p.price || 0) * it.qty)}`;
+      });
+      const waMsg = `Hello ${SITE.name}, my order #${orderObj.orderId} is confirmed.\n\nItems:\n${lines.join("\n")}${orderObj.coupon ? `\nCoupon: ${orderObj.coupon} (-${fmtPrice(discount)})` : ""}\nTotal: ${fmtPrice(total)}\nPayment: ${paymentDetail}\n\nCustomer:\n${custName}${custPhone ? " (" + custPhone + ")" : ""}\n${custAddr}\nPreferred slot: ${slot}`;
+      $("[data-rec-wa]", receiptEl).setAttribute("href", waLink(waMsg));
+
+      if (activePrinter) activePrinter.destroy();
+      const dtStr = new Date(orderObj.at || Date.now()).toLocaleString("en-IN", {
+        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+      const printerItems = orderObj.items.map(it => {
+        const p = PRODUCTS.find(x => x.id === it.id) || { name: it.id, price: 0 };
+        return { name: `${p.name} (${it.size})`, quantity: it.qty, price: p.price || 0 };
+      });
+      requestAnimationFrame(() => {
+        activePrinter = createReceiptPrinter(receiptPrinterHost, {
+          merchant: SITE.name,
+          order: `#${orderObj.orderId}`,
+          date: dtStr,
+          items: printerItems,
+          subtotal,
+          discount,
+          coupon: orderObj.coupon || "",
+          total,
+          payment: paymentDetail,
+          autoPrint: true
+        });
+      });
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    };
+
     const form = $("[data-co-page-form]", root);
 
     const setStep = step => {
@@ -2099,43 +2587,38 @@
           sessionStorage.removeItem("pcn-checkout");
         } catch (err) {}
         if (fromCart) Cart.clear();
-
-        /* Render Confirmation Receipt */
-        workspace.hidden = true;
-        receiptEl.hidden = false;
-        setStep(3);
-        $("[data-rec-id]", receiptEl).textContent = `Order #${orderId}`;
-        $("[data-rec-name]", receiptEl).textContent = data.name.split(" ")[0];
-        $("[data-rec-items]", receiptEl).innerHTML = orderObj.items.map(it => {
-          const p = PRODUCTS.find(x => x.id === it.id) || { name: it.id, brand: "", price: 0, image: "" };
-          return `<div class="co-sum-item">
-            <img src="${p.image}" alt="${p.name}">
-            <div><h4>${p.name}</h4><div class="meta">${p.brand} . ${it.size} . Qty ${it.qty}</div></div>
-            <div class="price">${fmtPrice((p.price || 0) * it.qty)}</div>
-          </div>`;
-        }).join("");
-        $("[data-rec-sub]", receiptEl).textContent = fmtPrice(totals.sum);
-        if (totals.discount > 0) {
-          $("[data-rec-disc-row]", receiptEl).hidden = false;
-          $("[data-rec-disc]", receiptEl).textContent = "-" + fmtPrice(totals.discount);
-        }
-        $("[data-rec-total]", receiptEl).textContent = fmtPrice(totals.total);
-        $("[data-rec-meta]", receiptEl).innerHTML = `
-          <div><dt>Status</dt><dd>${status}</dd></div>
-          <div><dt>Payment</dt><dd>${paymentDetail}</dd></div>
-          <div><dt>Customer</dt><dd>${data.name}<br>${data.phone}</dd></div>
-          <div><dt>Delivery</dt><dd>${orderObj.customer.deliveryMode}<br>${orderObj.customer.address}</dd></div>
-          <div><dt>Time Slot</dt><dd>${data.slot}</dd></div>`;
-
-        const lines = orderObj.items.map((it, k) => {
-          const p = PRODUCTS.find(x => x.id === it.id) || { name: it.id, brand: "", price: 0 };
-          return `${k + 1}. ${p.name} (${p.brand}), Size: ${it.size}, Qty: ${it.qty} . ${fmtPrice((p.price || 0) * it.qty)}`;
-        });
-        const waMsg = `Hello ${SITE.name}, my order #${orderId} is confirmed.\n\nItems:\n${lines.join("\n")}${totals.coupon ? `\nCoupon: ${totals.coupon} (-${fmtPrice(totals.discount)})` : ""}\nTotal: ${fmtPrice(totals.total)}\nPayment: ${paymentDetail}\n\nCustomer:\n${data.name} (${data.phone})\n${orderObj.customer.address}\nPreferred slot: ${data.slot}`;
-        $("[data-rec-wa]", receiptEl).setAttribute("href", waLink(waMsg));
-        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+        showConfirmation(orderObj);
       }, 550);
     });
+
+    const orderParam = new URLSearchParams(location.search).get("order");
+    if (orderParam) {
+      let found = Account.orders().find(o => o.orderId === orderParam);
+      if (!found && orderParam === "demo") {
+        found = {
+          orderId: "PCN-194782",
+          status: "Paid via UPI",
+          items: [{ id: "ortho-pro-spring", size: "Queen", qty: 1 }, { id: "contour-pillow", size: "Contour", qty: 2 }],
+          subtotal: 21800,
+          discount: 1500,
+          coupon: "WELCOME1947",
+          total: 20300,
+          customer: {
+            name: "Karthik Sundaram",
+            phone: "+91 98421 47194",
+            deliveryMode: "Home Delivery and Setup",
+            address: "42, Great Cotton Road, Shanmugapuram, Thoothukudi 628002",
+            slot: "Afternoon (1:00 PM to 5:00 PM)",
+            payment: "UPI (karthik@okicici)"
+          },
+          at: new Date().toISOString()
+        };
+      }
+      if (found) {
+        showConfirmation(found);
+        return;
+      }
+    }
 
     prefillUser();
     syncTotals();

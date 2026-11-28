@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=23">
+  <link rel="stylesheet" href="assets/css/style.css?v=24">
 </head>
 <body data-page="checkout">
   <main id="main">
@@ -232,8 +232,15 @@
           </div>
 
           <div class="co-receipt-grid">
-            <div>
-              <span class="eyebrow">Items Ordered</span>
+            <div class="co-printer-col">
+              <div class="rp-stage" data-receipt-printer></div>
+              <p class="small muted mt-2" style="text-align:center">Grab and pull downward to tear off your thermal receipt.</p>
+            </div>
+            <div class="co-receipt-details">
+              <span class="eyebrow">Delivery and Payment</span>
+              <dl class="info-list light mt-2" data-rec-meta></dl>
+
+              <span class="eyebrow mt-4" style="display:block">Items Ordered</span>
               <div class="co-rec-items" data-rec-items></div>
               <div class="checkout-lines mt-2">
                 <div><span>Subtotal</span><span data-rec-sub>&#8377;0</span></div>
@@ -241,10 +248,6 @@
                 <div><span>Delivery and setup</span><span>Complimentary</span></div>
                 <div class="grand"><span>Total</span><strong data-rec-total>&#8377;0</strong></div>
               </div>
-            </div>
-            <div>
-              <span class="eyebrow">Delivery and Payment</span>
-              <dl class="info-list light mt-2" data-rec-meta></dl>
             </div>
           </div>
 
@@ -260,7 +263,7 @@
 
   </main>
 
-  <script src="assets/js/data.js?v=23"></script>
-  <script src="assets/js/main.js?v=23"></script>
+  <script src="assets/js/data.js?v=24"></script>
+  <script src="assets/js/main.js?v=24"></script>
 </body>
 </html>

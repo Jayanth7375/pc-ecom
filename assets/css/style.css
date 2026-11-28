@@ -1185,8 +1185,7 @@ h1, h2, h3, h4, h5, p, figure, blockquote { margin: 0; }
   .wa-topics .btn { white-space: normal; text-align: left; height: auto; min-height: 48px; padding: 12px 16px; line-height: 1.35; }
   .visit { padding: 48px var(--gutter); gap: 28px; }
   .visit-map { height: 230px; }
-  .t-viewport { min-height: 240px; }
-  .t-controls { margin-top: 32px; }
+  .t-controls { margin-top: 26px; }
 }
 
 @media (max-width: 390px) {

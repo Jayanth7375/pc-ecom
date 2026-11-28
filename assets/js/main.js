@@ -580,7 +580,7 @@
     const mq = window.matchMedia("(min-width: 961px)");
     let max = 0, ticking = false;
     const measure = () => {
-      if (!mq.matches || reduceMotion) { sec.style.height = ""; track.style.transform = ""; sec.classList.add("is-native"); return; }
+      if (!mq.matches || reduceMotion || isTouch) { sec.style.height = ""; track.style.transform = ""; sec.classList.add("is-native"); return; }
       sec.classList.remove("is-native");
       max = Math.max(0, track.scrollWidth - window.innerWidth + 40);
       sec.style.height = window.innerHeight + max + "px";
@@ -588,7 +588,7 @@
     };
     const update = () => {
       ticking = false;
-      if (!mq.matches || reduceMotion) return;
+      if (!mq.matches || reduceMotion || isTouch) return;
       const r = sec.getBoundingClientRect();
       if (r.bottom < -120 || r.top > window.innerHeight + 120) return;
       const p = clamp(-r.top / (sec.offsetHeight - window.innerHeight || 1), 0, 1);

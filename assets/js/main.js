@@ -38,8 +38,8 @@
 
   const NAV = [
     { href: "index.html", label: "Home", id: "home" },
-    { href: "about.html", label: "Heritage", id: "about" },
     { href: "collections.html", label: "Collections", id: "collections" },
+    { href: "about.html", label: "Heritage", id: "about" },
     { href: "sleep-finder.html", label: "Sleep Finder", id: "finder" },
     { href: "gallery.html", label: "Gallery", id: "gallery" },
     { href: "contact.html", label: "Contact", id: "contact" }

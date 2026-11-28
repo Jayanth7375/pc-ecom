@@ -1847,6 +1847,97 @@ h1, h2, h3, h4, h5, p, figure, blockquote { margin: 0; }
   .co-back-link { text-align: center; }
   .co-field input, .co-field select { font-size: 16px; }
 }
+/* --------------------------------------------------------------------------
+   Performance & Mobile Responsiveness Enhancements
+   -------------------------------------------------------------------------- */
+a, button, label, select, input, summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.section:not(.hscroll), .visit, .site-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 540px;
+}
+.site-header { will-change: transform; }
+.drawer, .modal-dialog, .auth-dialog, .profile-dialog { overscroll-behavior: contain; }
+img { max-width: 100%; }
+
+@media (hover: none), (pointer: coarse) {
+  .cursor-dot, .cursor-ring { display: none !important; }
+}
+
+@media (max-width: 680px) {
+  .brand { min-width: 0; flex: 1; }
+  .brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brand-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .header-actions { flex: none; }
+  .menu-panel {
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding-top: calc(var(--header-h) + 24px);
+    padding-bottom: calc(36px + env(safe-area-inset-bottom));
+  }
+  .menu-links a { padding: 10px 0; }
+  .hero { min-height: 82svh; }
+  .hero-content { padding-top: calc(var(--header-h) + 24px); padding-bottom: 28px; }
+  .hero-foot[style] { margin-top: 26px !important; }
+  .hero-dots button { min-height: 28px; }
+  .brand-card { min-height: 360px; }
+  .brand-card-body { padding: 24px 20px; }
+  .t-slide { padding: 22px 20px; }
+  .t-nav button { width: 44px; height: 44px; }
+  .drawer { width: 100vw; max-width: 100%; }
+  .drawer-foot { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .modal-dialog, .auth-dialog, .profile-dialog { border-radius: 18px 18px 0 0; }
+  .auth-dialog { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .profile-content { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+  .float-actions { right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .site-footer { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .footer-mark { font-size: clamp(3.1rem, 15.5vw, 5.4rem); }
+  .lb-close, .lb-prev, .lb-next { width: 44px; height: 44px; }
+  .co-main { padding: 18px 0 56px; }
+  .co-hero-bar { gap: 14px; }
+  .co-steps { width: 100%; justify-content: space-between; gap: 6px; }
+  .co-steps li button, .co-step-static { gap: 6px; font-size: 9.5px; letter-spacing: .12em; }
+  .co-step-num { width: 24px; height: 24px; font-size: 11.5px; }
+  .co-step-sep { flex: 1; min-width: 10px; max-width: 28px; }
+  .co-sum-items { max-height: 210px; }
+  .co-receipt-details .info-list > div { grid-template-columns: 1fr; gap: 4px; padding: 12px 0; }
+  .co-receipt-head { padding-bottom: 24px; }
+  .co-receipt-grid { padding-top: 24px; gap: 26px; }
+  .finder-aside { min-height: 210px; }
+  .finder-main { padding: 28px var(--gutter) 44px; }
+  .option { min-height: 60px; padding: 14px 16px; }
+  .product-wishlist { width: 42px; height: 42px; }
+}
+
+@media (max-width: 540px) {
+  .mosaic { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 165px; gap: 10px; }
+  .m-a, .m-g { grid-column: span 2; grid-row: span 1; }
+  .m-b, .m-c, .m-d, .m-e, .m-f, .m-h, .m-i, .m-j { grid-column: span 1; grid-row: span 1; }
+  .insta-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .cat-tiles { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+  :root { --gutter: 16px; }
+  .brand-mark { width: 32px; height: 32px; font-size: 13.5px; }
+  .brand-name { font-size: 14.5px; }
+  .brand-sub { font-size: 8px; letter-spacing: .12em; }
+  .icon-btn, .menu-toggle { width: 36px; height: 36px; }
+  .co-summary-strip { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px; }
+  .co-sum-item { grid-template-columns: 52px 1fr auto; gap: 10px; }
+  .co-sum-item img { width: 52px; height: 60px; }
+  .co-grand-val { font-size: 1.55rem; }
+  .co-patron-btn { width: 100%; justify-content: center; }
+  .rp-card { width: 100%; border-radius: 20px; }
+}
+
+@media (max-width: 360px) {
+  .rp-paper { width: 236px; margin-left: -118px; }
+  .rp-body { padding: 20px 14px 26px; font-size: 10.5px; }
+  .co-step-label { display: none; }
+}
+
 @media print {
   .site-header, .site-footer, .float-actions, .co-hero, .co-receipt .hero-actions, .co-printer-col { display: none !important; }
   body, [data-page="checkout"] { background: #fff; }

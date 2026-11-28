@@ -202,63 +202,6 @@
           </div>
         </div>
       </div>
-      <div class="modal" id="checkoutModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="coTitle">
-        <div class="modal-backdrop" data-close-checkout></div>
-        <div class="checkout-dialog">
-          <button class="circle-btn modal-close" type="button" data-close-checkout aria-label="Close checkout">${ICON.close}</button>
-          <div class="checkout-main" data-co-form-wrap>
-            <span class="eyebrow">Express Checkout</span>
-            <h3 class="h3 mt-1 mb-3" id="coTitle">Delivery <em>and</em> payment</h3>
-            <form data-checkout-form novalidate>
-              <div class="form-grid">
-                <div class="field"><label for="co-name">Full name</label><input id="co-name" name="name" type="text" autocomplete="name" required><span class="bar"></span><span class="error"></span></div>
-                <div class="field"><label for="co-phone">Phone number</label><input id="co-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required><span class="bar"></span><span class="error"></span></div>
-                <div class="field full"><label for="co-address">Delivery address</label><input id="co-address" name="address" type="text" autocomplete="street-address" placeholder="House number, street, locality" required><span class="bar"></span><span class="error"></span></div>
-                <div class="field"><label for="co-city">City</label><input id="co-city" name="city" type="text" value="Thoothukudi" required><span class="bar"></span><span class="error"></span></div>
-                <div class="field"><label for="co-pin">Pincode</label><input id="co-pin" name="pin" type="text" value="628002" required><span class="bar"></span><span class="error"></span></div>
-                <div class="full">
-                  <div class="option-label">Payment method</div>
-                  <div class="pay-methods">
-                    <label class="pay-opt"><input type="radio" name="payment" value="UPI / QR on Delivery" checked> UPI / QR</label>
-                    <label class="pay-opt"><input type="radio" name="payment" value="Card on Delivery"> Card on Delivery</label>
-                    <label class="pay-opt"><input type="radio" name="payment" value="Cash on Delivery"> Cash on Delivery</label>
-                    <label class="pay-opt"><input type="radio" name="payment" value="Pay at Showroom"> Pay at Showroom</label>
-                  </div>
-                </div>
-                <div class="full mt-1">
-                  <button class="btn solid block" type="submit">Place Order ${ICON.arrow}</button>
-                </div>
-              </div>
-            </form>
-          </div>
-          <div class="checkout-aside" data-co-aside>
-            <span class="eyebrow">Order Summary</span>
-            <div class="checkout-items" data-co-items></div>
-            <div class="coupon-bar">
-              <label class="sr-only" for="co-coupon">Coupon code</label>
-              <input id="co-coupon" type="text" placeholder="Coupon code" data-coupon-input autocomplete="off">
-              <button type="button" data-apply-coupon>Apply</button>
-            </div>
-            <div class="coupon-msg" data-coupon-msg aria-live="polite"></div>
-            <div class="checkout-lines">
-              <div><span>Subtotal</span><span data-co-sub>\u20B90</span></div>
-              <div data-co-discount-row hidden><span>Coupon discount</span><span data-co-discount>-\u20B90</span></div>
-              <div><span>Delivery and setup</span><span>Complimentary</span></div>
-              <div class="grand"><span>Total</span><strong data-co-total>\u20B90</strong></div>
-            </div>
-          </div>
-          <div class="checkout-done" data-co-done hidden>
-            <div class="tick" style="width:70px;height:70px;border-radius:50%;border:1px solid var(--brass);margin:0 auto 22px;display:grid;place-items:center;color:var(--brass)">${ICON.check}</div>
-            <span class="order-id" data-co-order-id>Order #PCN-1947</span>
-            <h3 class="h2">Thank you, <em data-co-done-name></em>.</h3>
-            <p class="muted mt-2" style="max-width:44ch;margin-left:auto;margin-right:auto">Your order has been registered with our WGC Road showroom. Our delivery team will call you shortly to confirm your delivery slot.</p>
-            <div class="hero-actions mt-4" style="justify-content:center">
-              <a class="btn solid" href="#" data-co-wa target="_blank" rel="noopener">Send Receipt on WhatsApp ${ICON.arrow}</a>
-              <button class="btn" type="button" data-close-checkout>Continue Shopping</button>
-            </div>
-          </div>
-        </div>
-      </div>
       <div class="modal" id="authModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="authTitle">
         <div class="modal-backdrop" data-close-auth></div>
         <div class="auth-dialog">
@@ -485,29 +428,34 @@
   function headerBehaviour() {
     const h = $("#siteHeader");
     const toTop = $(".float-btn.to-top");
-    let last = 0;
+    let last = 0, ticking = false;
     const onScroll = () => {
       const y = window.scrollY;
       h.classList.toggle("is-scrolled", y > 40);
       if (!body.classList.contains("menu-open")) h.classList.toggle("is-hidden", y > last && y > 500);
       toTop.classList.toggle("is-visible", y > 900);
       last = y;
+      ticking = false;
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+    }, { passive: true });
     onScroll();
     toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));
 
     const toggle = $(".menu-toggle");
     const panel = $("#menuPanel");
-    toggle.addEventListener("click", () => {
-      const open = !body.classList.contains("menu-open");
+    const setMenu = open => {
       body.classList.toggle("menu-open", open);
       body.classList.toggle("is-locked", open);
       toggle.setAttribute("aria-expanded", open);
       toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
       panel.setAttribute("aria-hidden", !open);
-      h.classList.remove("is-hidden");
-    });
+      if (open) h.classList.remove("is-hidden");
+    };
+    toggle.addEventListener("click", () => setMenu(!body.classList.contains("menu-open")));
+    panel.addEventListener("click", e => { if (e.target.closest("a")) setMenu(false); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && body.classList.contains("menu-open")) setMenu(false); });
   }
 
   /* ------------------------------------------------------------------
@@ -568,24 +516,36 @@
      Hero slider
      ------------------------------------------------------------------ */
   function heroSlider() {
+    const hero = $(".hero");
     const slides = $$(".hero-slide");
     const dotsWrap = $(".hero-dots");
     if (slides.length < 2 || !dotsWrap) return;
-    let i = 0, timer;
+    let i = 0, timer = null, active = true;
     dotsWrap.innerHTML = slides.map((_, k) => `<button type="button" aria-label="Show slide ${k + 1}"></button>`).join("");
     const dots = $$("button", dotsWrap);
+    const schedule = () => {
+      clearTimeout(timer);
+      if (active && !document.hidden && !reduceMotion) timer = setTimeout(() => go(i + 1), 6500);
+    };
     const go = n => {
       slides[i].classList.remove("is-active"); dots[i].classList.remove("is-active");
       i = (n + slides.length) % slides.length;
       slides[i].classList.add("is-active");
       void dots[i].offsetWidth;
       dots[i].classList.add("is-active");
-      clearTimeout(timer); timer = setTimeout(() => go(i + 1), 6500);
+      schedule();
     };
     dots.forEach((d, k) => d.addEventListener("click", () => go(k)));
     slides.forEach(s => s.classList.remove("is-active"));
     i = 0; slides[0].classList.add("is-active"); dots[0].classList.add("is-active");
-    timer = setTimeout(() => go(1), 6500);
+    if (hero && "IntersectionObserver" in window) {
+      new IntersectionObserver(entries => {
+        active = entries[0].isIntersecting;
+        if (active) schedule(); else clearTimeout(timer);
+      }, { threshold: 0.1 }).observe(hero);
+    }
+    document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(timer); else schedule(); });
+    schedule();
   }
 
   /* ------------------------------------------------------------------
@@ -597,7 +557,7 @@
     const track = $(".hscroll-track", sec);
     const bar = $(".hscroll-progress i", sec);
     const mq = window.matchMedia("(min-width: 961px)");
-    let max = 0;
+    let max = 0, ticking = false;
     const measure = () => {
       if (!mq.matches || reduceMotion) { sec.style.height = ""; track.style.transform = ""; sec.classList.add("is-native"); return; }
       sec.classList.remove("is-native");
@@ -606,14 +566,18 @@
       update();
     };
     const update = () => {
+      ticking = false;
       if (!mq.matches || reduceMotion) return;
       const r = sec.getBoundingClientRect();
+      if (r.bottom < -120 || r.top > window.innerHeight + 120) return;
       const p = clamp(-r.top / (sec.offsetHeight - window.innerHeight || 1), 0, 1);
       track.style.transform = `translate3d(${-p * max}px,0,0)`;
       if (bar) bar.style.transform = `scaleX(${p})`;
     };
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    window.addEventListener("resize", measure, { passive: true });
     window.addEventListener("load", measure);
     measure();
   }
@@ -639,7 +603,7 @@
     const track = $(".t-track", vp);
     const slides = $$(".t-slide", track);
     const count = $(".t-count", wrap);
-    let i = 0, timer = null, paused = false;
+    let i = 0, timer = null, paused = false, inView = true, rzTimer = null;
 
     const perView = () => (window.innerWidth <= 680 ? 1 : window.innerWidth <= 1024 ? 2 : 3);
     const maxIndex = () => Math.max(0, slides.length - perView());
@@ -655,8 +619,8 @@
 
     const startTimer = () => {
       clearInterval(timer);
-      if (reduceMotion) return;
-      timer = setInterval(() => { if (!paused) go(i + 1); }, 3600);
+      if (reduceMotion || !inView || document.hidden) return;
+      timer = setInterval(() => { if (!paused && inView && !document.hidden) go(i + 1); }, 3600);
     };
 
     const go = n => {
@@ -672,7 +636,14 @@
     $(".next", wrap).addEventListener("click", () => go(i + 1));
     wrap.addEventListener("mouseenter", () => (paused = true));
     wrap.addEventListener("mouseleave", () => (paused = false));
-    window.addEventListener("resize", position, { passive: true });
+    window.addEventListener("resize", () => { clearTimeout(rzTimer); rzTimer = setTimeout(position, 120); }, { passive: true });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(entries => {
+        inView = entries[0].isIntersecting;
+        if (inView) { position(); startTimer(); } else clearInterval(timer);
+      }, { threshold: 0.05 }).observe(wrap);
+    }
+    document.addEventListener("visibilitychange", () => { if (document.hidden) clearInterval(timer); else startTimer(); });
 
     let sx = 0;
     vp.addEventListener("touchstart", e => { sx = e.touches[0].clientX; paused = true; }, { passive: true });
@@ -723,6 +694,12 @@
     $(".lb-prev", lb).addEventListener("click", () => show(idx - 1));
     $(".lb-next", lb).addEventListener("click", () => show(idx + 1));
     lb.addEventListener("click", e => { if (e.target === lb) close(); });
+    let lbStartX = 0;
+    lb.addEventListener("touchstart", e => { lbStartX = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener("touchend", e => {
+      const dx = e.changedTouches[0].clientX - lbStartX;
+      if (Math.abs(dx) > 48) show(dx < 0 ? idx + 1 : idx - 1);
+    }, { passive: true });
     document.addEventListener("keydown", e => {
       if (!lb.classList.contains("is-open")) return;
       if (e.key === "Escape") close();
@@ -1766,7 +1743,7 @@
 
   function cursor() {
     const dot = $(".cursor-dot"), ring = $(".cursor-ring");
-    if (!dot) return;
+    if (!dot || isTouch || reduceMotion) return;
     let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y, rafId = 0;
     const loop = () => {
       rx += (x - rx) * 0.22;
@@ -1811,13 +1788,16 @@
     const tl = $(".timeline");
     if (!tl) return;
     const line = $(".timeline-line", tl);
+    let ticking = false;
     const update = () => {
+      ticking = false;
       const r = tl.getBoundingClientRect();
+      if (r.bottom < -100 || r.top > window.innerHeight + 100) return;
       const p = clamp((window.innerHeight * 0.6 - r.top) / r.height, 0, 1);
       line.style.height = (p * 100).toFixed(2) + "%";
     };
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
     update();
   }
 

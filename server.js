@@ -28,17 +28,25 @@ const memCache = new Map();
 function getAsset(filePath) {
   const stat = fs.statSync(filePath);
   const cached = memCache.get(filePath);
-  if (cached && cached.mtimeMs === stat.mtimeMs) return cached;
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) return cached;
   const raw = fs.readFileSync(filePath);
   const ext = path.extname(filePath).toLowerCase();
-  const gz = COMPRESSIBLE.has(ext) ? zlib.gzipSync(raw, { level: 6 }) : null;
-  const entry = { mtimeMs: stat.mtimeMs, raw, gz, ext };
+  const canCompress = COMPRESSIBLE.has(ext) && raw.length > 512;
+  const br = canCompress && zlib.brotliCompressSync
+    ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } })
+    : null;
+  const gz = canCompress ? zlib.gzipSync(raw, { level: 6 }) : null;
+  const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  const entry = { mtimeMs: stat.mtimeMs, size: stat.size, raw, br, gz, ext, etag };
   memCache.set(filePath, entry);
   return entry;
 }
 
 http.createServer((req, res) => {
-  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  const rawUrl = req.url || "/";
+  const qIndex = rawUrl.indexOf("?");
+  const urlPath = decodeURIComponent(qIndex >= 0 ? rawUrl.slice(0, qIndex) : rawUrl);
+  const hasVersion = qIndex >= 0 && /[?&]v=\d+/.test(rawUrl.slice(qIndex));
   const relPath = urlPath === "/" ? "/index.html" : urlPath;
   const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, "");
   let filePath = path.join(ROOT, safePath);
@@ -48,14 +56,32 @@ http.createServer((req, res) => {
       filePath = path.join(filePath, "index.html");
     }
     const asset = getAsset(filePath);
-    const acceptGzip = /\bgzip\b/i.test(req.headers["accept-encoding"] || "");
     const isImage = asset.ext === ".jpg" || asset.ext === ".jpeg" || asset.ext === ".png" || asset.ext === ".webp" || asset.ext === ".svg";
+    const cacheControl = isImage
+      ? "public, max-age=604800"
+      : (hasVersion && (asset.ext === ".css" || asset.ext === ".js"))
+        ? "public, max-age=31536000, immutable"
+        : "no-cache, must-revalidate";
+
     const headers = {
       "Content-Type": MIME[asset.ext] || "application/octet-stream",
-      "Cache-Control": isImage ? "public, max-age=86400" : "no-cache, must-revalidate",
+      "Cache-Control": cacheControl,
+      "ETag": asset.etag,
       "Vary": "Accept-Encoding"
     };
-    if (asset.gz && acceptGzip) {
+
+    if (req.headers["if-none-match"] === asset.etag) {
+      res.writeHead(304, headers);
+      res.end();
+      return;
+    }
+
+    const ae = req.headers["accept-encoding"] || "";
+    if (asset.br && /\bbr\b/i.test(ae)) {
+      headers["Content-Encoding"] = "br";
+      res.writeHead(200, headers);
+      res.end(asset.br);
+    } else if (asset.gz && /\bgzip\b/i.test(ae)) {
       headers["Content-Encoding"] = "gzip";
       res.writeHead(200, headers);
       res.end(asset.gz);

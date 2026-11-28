@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sleep Finder | Find Your Sleepwell Mattress . P Chinnakannu Nadar Firm</title>
   <meta name="description" content="Answer five quick questions and discover the Sleepwell mattress best suited to how you sleep. Then try it at our Sleepwell Gallery in Thoothukudi.">
   <meta name="theme-color" content="#15120f">
@@ -10,20 +10,22 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=25">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600;700&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="assets/css/style.css?v=28">
 </head>
 <body data-page="finder" data-header="light">
   <main id="main">
 
     <section class="finder" data-finder aria-label="Sleep Finder">
       <div class="finder-aside">
-        <img src="assets/img/store/store-bedroom-blue.jpg" alt="" style="opacity:.75">
-        <img src="assets/img/store/store-mattress-purple.jpg" alt="" style="opacity:0">
-        <img src="assets/img/store/store-mattress-mint.jpg" alt="" style="opacity:0">
-        <img src="assets/img/store/store-mattress-yellow.jpg" alt="" style="opacity:0">
-        <img src="assets/img/store/store-carved-cot.jpg" alt="" style="opacity:0">
-        <img src="assets/img/store/store-cot-medallion.jpg" alt="" style="opacity:0">
+        <img src="assets/img/store/store-bedroom-blue.jpg" alt="" fetchpriority="high" decoding="async" style="opacity:.75">
+        <img src="assets/img/store/store-mattress-purple.jpg" alt="" loading="lazy" decoding="async" style="opacity:0">
+        <img src="assets/img/store/store-mattress-mint.jpg" alt="" loading="lazy" decoding="async" style="opacity:0">
+        <img src="assets/img/store/store-mattress-yellow.jpg" alt="" loading="lazy" decoding="async" style="opacity:0">
+        <img src="assets/img/store/store-carved-cot.jpg" alt="" loading="lazy" decoding="async" style="opacity:0">
+        <img src="assets/img/store/store-cot-medallion.jpg" alt="" loading="lazy" decoding="async" style="opacity:0">
         <div class="finder-aside-text">
           <span class="eyebrow light">The Sleep Finder</span>
           <h1 class="h2 mt-2">A mattress chosen <em>around you.</em></h1>
@@ -125,7 +127,7 @@
     </section>
 
   </main>
-  <script src="assets/js/data.js?v=25"></script>
-  <script src="assets/js/main.js?v=25"></script>
+  <script src="assets/js/data.js?v=28" defer></script>
+  <script src="assets/js/main.js?v=28" defer></script>
 </body>
 </html>

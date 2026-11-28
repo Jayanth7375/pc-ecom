@@ -1475,12 +1475,77 @@
     wrap.innerHTML = list.map(productCard).join("");
   }
 
+  /* Home page live search */
+  function homeSearch() {
+    const form = $("[data-home-search]");
+    if (!form) return;
+    const input = $("[data-home-search-input]", form);
+    const clearBtn = $("[data-home-search-clear]", form);
+    const panel = $("[data-home-search-panel]", form);
+    const trending = ["Mattress", "Sofa", "Almirah", "Bed", "Pillow", "Dining", "Luggage"];
+
+    const close = () => { panel.hidden = true; };
+    const render = () => {
+      const q = input.value.trim();
+      clearBtn.hidden = !q;
+      if (!q) {
+        panel.innerHTML = `<div class="hs-label">Popular Searches</div><div class="hs-chips">${
+          trending.map(t => `<button type="button" class="hs-chip" data-hs-term="${t}">${t}</button>`).join("")
+        }</div>`;
+        panel.hidden = false;
+        return;
+      }
+      const ql = q.toLowerCase();
+      const matches = PRODUCTS.filter(p => {
+        const cat = CATEGORIES.find(c => c.id === p.category);
+        const hay = `${p.name} ${p.brand} ${p.category} ${cat ? cat.label : ""} ${p.summary} ${Object.values(p.specs || {}).join(" ")}`.toLowerCase();
+        return hay.includes(ql);
+      });
+      if (!matches.length) {
+        panel.innerHTML = `<div class="hs-empty">No pieces matched "${q}". Try searching for Sleepwell, Sofa, Bed or Almirah.</div>`;
+      } else {
+        const top = matches.slice(0, 6);
+        panel.innerHTML = `<div class="hs-label">${matches.length} ${matches.length === 1 ? "Match" : "Matches"}</div>` +
+          top.map(p => `<div class="hs-item">
+            <img src="${p.image}" alt="${p.name}" data-quickview="${p.id}" loading="lazy" decoding="async">
+            <div class="hs-item-info" data-quickview="${p.id}">
+              <strong>${p.name}</strong>
+              <small>${p.brand}</small>
+            </div>
+            <div class="hs-item-right">
+              <span class="hs-price">${fmtPrice(p.price)}</span>
+              <button type="button" class="hs-buy" data-buy="${p.id}">Buy</button>
+            </div>
+          </div>`).join("") +
+          `<a class="hs-all" href="collections.html?q=${encodeURIComponent(q)}">View all ${matches.length} results in Collections <span>&rarr;</span></a>`;
+      }
+      panel.hidden = false;
+    };
+
+    let deb;
+    input.addEventListener("focus", render);
+    input.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(render, 90); });
+    clearBtn.addEventListener("click", () => { input.value = ""; input.focus(); render(); });
+    panel.addEventListener("click", e => {
+      const chip = e.target.closest("[data-hs-term]");
+      if (chip) { input.value = chip.dataset.hsTerm; input.focus(); render(); return; }
+      if (e.target.closest("[data-quickview]")) close();
+    });
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const q = input.value.trim();
+      location.href = q ? `collections.html?q=${encodeURIComponent(q)}` : "collections.html";
+    });
+    document.addEventListener("click", e => { if (!form.contains(e.target)) close(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  }
+
   /* Collections page */
   function collectionsPage() {
     const grid = $("[data-products]");
     if (!grid) return;
     const params = new URLSearchParams(location.search);
-    let state = { cat: params.get("cat") || "all", brand: params.get("brand") || "all", q: "", sort: "featured" };
+    let state = { cat: params.get("cat") || "all", brand: params.get("brand") || "all", q: (params.get("q") || "").trim(), sort: "featured" };
     const chips = $("[data-cat-chips]");
     chips.innerHTML = [`<button class="chip" type="button" data-cat="all">All</button>`]
       .concat(CATEGORIES.map(c => `<button class="chip" type="button" data-cat="${c.id}">${c.label}</button>`)).join("");
@@ -1522,7 +1587,11 @@
     if (brandSel) { brandSel.value = state.brand; brandSel.addEventListener("change", () => { state.brand = brandSel.value; draw(); }); }
     $("[data-sort]").addEventListener("change", e => { state.sort = e.target.value; draw(); });
     let deb;
-    $("[data-search]").addEventListener("input", e => { clearTimeout(deb); deb = setTimeout(() => { state.q = e.target.value.trim(); draw(); }, 180); });
+    const searchEl = $("[data-search]");
+    if (searchEl) {
+      if (state.q) searchEl.value = state.q;
+      searchEl.addEventListener("input", e => { clearTimeout(deb); deb = setTimeout(() => { state.q = e.target.value.trim(); draw(); }, 180); });
+    }
     draw();
     grid.addEventListener("keydown", e => {
       if ((e.key === "Enter" || e.key === " ") && e.target.matches(".product-media")) { e.preventDefault(); openQuickView(e.target.dataset.quickview); }
@@ -2669,6 +2738,7 @@
   pageTransitions();
   enquiryEvents();
   quickViewEvents();
+  homeSearch();
   collectionsPage();
   checkoutPage();
   sleepFinder();

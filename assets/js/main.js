@@ -525,7 +525,7 @@
     const dots = $$("button", dotsWrap);
     const schedule = () => {
       clearTimeout(timer);
-      if (active && !document.hidden && !reduceMotion) timer = setTimeout(() => go(i + 1), 6500);
+      if (active && !document.hidden && !reduceMotion) timer = setTimeout(() => go(i + 1), 2800);
     };
     const go = n => {
       slides[i].classList.remove("is-active"); dots[i].classList.remove("is-active");
@@ -620,7 +620,7 @@
     const startTimer = () => {
       clearInterval(timer);
       if (reduceMotion || !inView || document.hidden) return;
-      timer = setInterval(() => { if (!paused && inView && !document.hidden) go(i + 1); }, 3600);
+      timer = setInterval(() => { if (!paused && inView && !document.hidden) go(i + 1); }, 2400);
     };
 
     const go = n => {

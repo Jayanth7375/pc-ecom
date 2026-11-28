@@ -2339,6 +2339,10 @@
     };
 
     const form = $("[data-co-page-form]", root);
+    const sec1 = $('[data-co-section="1"]', form);
+    const sec2 = $('[data-co-section="2"]', form);
+    const deliveryStrip = $("[data-co-delivery-summary]", form);
+    const deliveryStripText = $("[data-co-delivery-summary-text]", form);
 
     const setStep = step => {
       $$("[data-step-ind]").forEach(li => {
@@ -2348,10 +2352,45 @@
       });
     };
 
-    const prefillBtn = $("[data-co-section='1'] [data-open-profile]", root);
+    const validateStep1 = () => {
+      const deliveryFields = $$('[data-co-section="1"] .field', form).filter(f => !f.hidden);
+      const ok = deliveryFields.map(validateField).every(Boolean);
+      if (!ok) {
+        const first = $('[data-co-section="1"] .has-error input', form);
+        if (first) first.focus();
+      }
+      return ok;
+    };
+
+    const goToStep = step => {
+      if (step === 2) {
+        if (!validateStep1()) return;
+        const d = Object.fromEntries(new FormData(form).entries());
+        const addr = d.deliveryMode.startsWith("Showroom Pickup")
+          ? "Showroom Pickup (274, WGC Road)"
+          : `${d.address}, ${d.city} ${d.pin}`;
+        if (deliveryStripText) {
+          deliveryStripText.textContent = `${d.name} (${d.phone}) . ${addr} . ${d.slot}`;
+        }
+        if (sec1) sec1.hidden = true;
+        if (deliveryStrip) deliveryStrip.hidden = false;
+        if (sec2) sec2.hidden = false;
+        setStep(2);
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      } else if (step === 1) {
+        if (sec1) sec1.hidden = false;
+        if (deliveryStrip) deliveryStrip.hidden = true;
+        if (sec2) sec2.hidden = true;
+        setStep(1);
+      }
+    };
+
+    const prefillBtn = $("[data-co-patron-btn]", root);
+    const prefillLabel = $("[data-co-patron-label]", root);
     const prefillUser = () => {
-      if (prefillBtn) {
-        prefillBtn.textContent = Account.user
+      if (prefillBtn && prefillLabel) {
+        prefillBtn.classList.toggle("is-signed", !!Account.user);
+        prefillLabel.textContent = Account.user
           ? `Signed in as ${Account.user.name.split(" ")[0]}`
           : "Sign in to auto fill";
       }
@@ -2379,27 +2418,32 @@
       emptyEl.hidden = true;
 
       let sum = 0;
+      let qtyTotal = 0;
       itemsEl.innerHTML = items.map((it, k) => {
         const p = PRODUCTS.find(x => x.id === it.id) || { name: it.id, brand: "", price: 0, image: "" };
         const line = (p.price || 0) * it.qty;
         sum += line;
+        qtyTotal += it.qty;
         return `<div class="co-sum-item">
           <img src="${p.image}" alt="${p.name}" decoding="async">
           <div>
             <h4>${p.name}</h4>
             <div class="meta">${p.brand} . ${it.size}</div>
-            <div class="qty" style="margin-top:8px">
-              <button type="button" data-cp-qty="${k}" data-d="-1" aria-label="Decrease quantity">&minus;</button>
-              <span>${it.qty}</span>
-              <button type="button" data-cp-qty="${k}" data-d="1" aria-label="Increase quantity">+</button>
+            <div class="co-item-controls">
+              <div class="co-qty-pill">
+                <button type="button" data-cp-qty="${k}" data-d="-1" aria-label="Decrease quantity">&minus;</button>
+                <span>${it.qty}</span>
+                <button type="button" data-cp-qty="${k}" data-d="1" aria-label="Increase quantity">+</button>
+              </div>
+              <button class="co-remove-text" type="button" data-cp-remove="${k}">Remove</button>
             </div>
           </div>
-          <div style="text-align:right">
-            <div class="price">${fmtPrice(line)}</div>
-            <button class="remove-btn" type="button" data-cp-remove="${k}" aria-label="Remove ${p.name}" style="margin:6px 0 0 auto">${ICON.close}</button>
-          </div>
+          <div class="price">${fmtPrice(line)}</div>
         </div>`;
       }).join("");
+
+      const countPill = $("[data-cp-count]", root);
+      if (countPill) countPill.textContent = `${qtyTotal} ${qtyTotal === 1 ? "item" : "items"}`;
 
       const res = calcCoupon(couponCode, sum);
       const disc = res.valid ? res.discount : 0;
@@ -2414,6 +2458,7 @@
         discRow.hidden = true;
         couponMsg.textContent = couponCode ? res.msg : "";
       }
+      $$("[data-cp-chip]", root).forEach(ch => ch.classList.toggle("is-applied", res.valid && ch.dataset.cpChip === res.code));
       $("[data-cp-total]", root).textContent = fmtPrice(total);
 
       const method = getPaymentMethod();
@@ -2432,7 +2477,17 @@
     }
     if (couponInput && couponCode) couponInput.value = couponCode;
 
+    document.addEventListener("click", e => {
+      const jump = e.target.closest("[data-step-jump]");
+      if (jump && receiptEl.hidden) {
+        const targetStep = Number(jump.dataset.stepJump);
+        if (targetStep === 1 || targetStep === 2) goToStep(targetStep);
+      }
+    });
+
     root.addEventListener("click", e => {
+      if (e.target.closest("[data-co-next-step]")) { goToStep(2); return; }
+      if (e.target.closest("[data-co-edit-delivery]")) { goToStep(1); return; }
       const q = e.target.closest("[data-cp-qty]");
       if (q) {
         const idx = Number(q.dataset.cpQty);
@@ -2443,7 +2498,7 @@
       if (r) { items.splice(Number(r.dataset.cpRemove), 1); syncTotals(); return; }
       const chip = e.target.closest("[data-cp-chip]");
       if (chip) {
-        couponCode = chip.dataset.cpChip;
+        couponCode = couponCode === chip.dataset.cpChip ? "" : chip.dataset.cpChip;
         if (couponInput) couponInput.value = couponCode;
         syncTotals();
         return;
@@ -2466,7 +2521,10 @@
 
     /* Delivery mode toggle */
     $$("input[name=deliveryMode]", form).forEach(r => r.addEventListener("change", () => {
+      $$(".co-fulfil-card", form).forEach(c => c.classList.toggle("is-active", $("input", c).checked));
       const pickup = r.value.startsWith("Showroom Pickup");
+      const addrRow = $("[data-addr-row]", form);
+      if (addrRow) addrRow.hidden = pickup;
       $$("[data-addr-field]", form).forEach(f => {
         f.hidden = pickup;
         const inp = $("input", f);
@@ -2479,7 +2537,6 @@
       const val = r.value;
       $$(".co-pay-tab", form).forEach(t => t.classList.toggle("is-active", $("input", t).checked));
       $$("[data-pay-panel]", form).forEach(p => p.classList.toggle("is-active", p.dataset.payPanel === val));
-      setStep(2);
       syncTotals();
     }));
 
@@ -2507,13 +2564,7 @@
 
     form.addEventListener("submit", e => {
       e.preventDefault();
-      const deliveryFields = $$('[data-co-section="1"] .field', form).filter(f => !f.hidden);
-      const okDelivery = deliveryFields.map(validateField).every(Boolean);
-      if (!okDelivery) {
-        const first = $('[data-co-section="1"] .has-error input', form);
-        if (first) first.focus();
-        return;
-      }
+      if (!validateStep1()) { goToStep(1); return; }
 
       const method = getPaymentMethod();
       let paymentDetail = method;

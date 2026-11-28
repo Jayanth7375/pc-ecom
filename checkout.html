@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout and Payment | P Chinnakannu Nadar Firm, Thoothukudi</title>
+  <meta name="description" content="Complete your order and payment for Sleepwell mattresses and Godrej Interio furniture from P Chinnakannu Nadar Firm, Thoothukudi.">
+  <meta name="theme-color" content="#15120f">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=23">
+</head>
+<body data-page="checkout">
+  <main id="main">
+
+    <section class="page-hero">
+      <div class="container wide">
+        <nav class="breadcrumb reveal" data-hero-reveal aria-label="Breadcrumb">
+          <a href="index.html">Home</a><span aria-hidden="true">/</span>
+          <a href="collections.html">Collections</a><span aria-hidden="true">/</span>
+          <span>Checkout</span>
+        </nav>
+        <div class="co-head-row">
+          <h1 class="h1 split-lines" data-hero-reveal><span class="line"><span>Checkout <em>and</em> payment</span></span></h1>
+          <ol class="co-steps" data-co-steps aria-label="Checkout progress">
+            <li class="is-active" data-step-ind="1"><span>01</span> Delivery</li>
+            <li data-step-ind="2"><span>02</span> Payment</li>
+            <li data-step-ind="3"><span>03</span> Confirmation</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="section tight flush-top" data-checkout-page>
+      <div class="container wide">
+
+        <div class="co-empty" data-co-empty hidden>
+          <p class="h3">Your checkout bag is empty.</p>
+          <p class="muted mt-2">Select a mattress, sofa or furniture piece from our collections to continue.</p>
+          <div class="mt-3"><a class="btn solid" href="collections.html">Explore Collections</a></div>
+        </div>
+
+        <div class="co-page-grid" data-co-workspace>
+          <div class="co-flow">
+            <form data-co-page-form novalidate>
+
+              <!-- Step 1: Delivery -->
+              <div class="co-card" data-co-section="1">
+                <div class="co-card-head">
+                  <div>
+                    <span class="eyebrow">Step 01</span>
+                    <h2 class="h3 mt-1">Delivery <em>details</em></h2>
+                  </div>
+                  <button class="mini-btn" type="button" data-open-profile>Sign in to auto fill</button>
+                </div>
+
+                <div class="co-fulfil-row" role="radiogroup" aria-label="Delivery mode">
+                  <label class="pay-opt"><input type="radio" name="deliveryMode" value="Home Delivery and Setup" checked> Home Delivery and Setup</label>
+                  <label class="pay-opt"><input type="radio" name="deliveryMode" value="Showroom Pickup (274, WGC Road)"> Showroom Pickup (WGC Road)</label>
+                </div>
+
+                <div class="form-grid mt-3">
+                  <div class="field"><label for="cp-name">Full name</label><input id="cp-name" name="name" type="text" autocomplete="name" required><span class="bar"></span><span class="error"></span></div>
+                  <div class="field"><label for="cp-phone">Mobile number</label><input id="cp-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required><span class="bar"></span><span class="error"></span></div>
+                  <div class="field full"><label for="cp-email">Email address (for invoice, optional)</label><input id="cp-email" name="email" type="email" autocomplete="email"><span class="bar"></span><span class="error"></span></div>
+                  <div class="field full" data-addr-field><label for="cp-address">Street address</label><input id="cp-address" name="address" type="text" autocomplete="street-address" placeholder="House number, street, locality" required><span class="bar"></span><span class="error"></span></div>
+                  <div class="field" data-addr-field><label for="cp-landmark">Landmark (optional)</label><input id="cp-landmark" name="landmark" type="text" placeholder="Near school, bank or junction"><span class="bar"></span><span class="error"></span></div>
+                  <div class="field" data-addr-field><label for="cp-city">City</label><input id="cp-city" name="city" type="text" value="Thoothukudi" required><span class="bar"></span><span class="error"></span></div>
+                  <div class="field" data-addr-field><label for="cp-pin">Pincode</label><input id="cp-pin" name="pin" type="text" value="628002" inputmode="numeric" required><span class="bar"></span><span class="error"></span></div>
+                  <div class="field"><label for="cp-slot">Preferred delivery slot</label>
+                    <select id="cp-slot" name="slot">
+                      <option>Morning (10:00 AM to 1:00 PM)</option>
+                      <option selected>Afternoon (1:00 PM to 5:00 PM)</option>
+                      <option>Evening (5:00 PM to 8:30 PM)</option>
+                    </select><span class="bar"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 2: Payment -->
+              <div class="co-card mt-3" data-co-section="2">
+                <div class="co-card-head">
+                  <div>
+                    <span class="eyebrow">Step 02</span>
+                    <h2 class="h3 mt-1">Payment <em>method</em></h2>
+                  </div>
+                  <span class="small muted">Secured checkout</span>
+                </div>
+
+                <div class="co-pay-tabs" role="radiogroup" aria-label="Payment method">
+                  <label class="co-pay-tab is-active">
+                    <input type="radio" name="paymentMethod" value="UPI" checked>
+                    <strong>UPI</strong>
+                    <small>GPay, PhonePe, Paytm</small>
+                  </label>
+                  <label class="co-pay-tab">
+                    <input type="radio" name="paymentMethod" value="Card">
+                    <strong>Credit / Debit Card</strong>
+                    <small>Visa, Mastercard, RuPay</small>
+                  </label>
+                  <label class="co-pay-tab">
+                    <input type="radio" name="paymentMethod" value="Net Banking">
+                    <strong>Net Banking</strong>
+                    <small>All major Indian banks</small>
+                  </label>
+                  <label class="co-pay-tab">
+                    <input type="radio" name="paymentMethod" value="Pay on Delivery">
+                    <strong>Pay on Delivery</strong>
+                    <small>Cash, UPI or card at door</small>
+                  </label>
+                </div>
+
+                <!-- UPI Panel -->
+                <div class="co-pay-panel is-active" data-pay-panel="UPI">
+                  <div class="form-grid">
+                    <div class="field full">
+                      <label for="pay-upi">Enter your UPI ID</label>
+                      <input id="pay-upi" name="upiId" type="text" placeholder="yourname@okaxis / yournumber@ybl">
+                      <span class="bar"></span><span class="error"></span>
+                    </div>
+                  </div>
+                  <div class="co-upi-apps">
+                    <button type="button" class="mini-btn" data-upi-suffix="@okicici">@okicici</button>
+                    <button type="button" class="mini-btn" data-upi-suffix="@okhdfcbank">@okhdfcbank</button>
+                    <button type="button" class="mini-btn" data-upi-suffix="@ybl">@ybl</button>
+                    <button type="button" class="mini-btn" data-upi-suffix="@paytm">@paytm</button>
+                  </div>
+                  <p class="small muted mt-2">A collect request will be initiated to your UPI app upon placing the order, or you may pay via showroom QR.</p>
+                </div>
+
+                <!-- Card Panel -->
+                <div class="co-pay-panel" data-pay-panel="Card">
+                  <div class="form-grid">
+                    <div class="field full">
+                      <label for="pay-card-num">Card number</label>
+                      <input id="pay-card-num" name="cardNumber" type="text" inputmode="numeric" maxlength="19" placeholder="0000 0000 0000 0000" data-card-num>
+                      <span class="bar"></span><span class="error"></span>
+                    </div>
+                    <div class="field full">
+                      <label for="pay-card-name">Name on card</label>
+                      <input id="pay-card-name" name="cardName" type="text" placeholder="As printed on card">
+                      <span class="bar"></span><span class="error"></span>
+                    </div>
+                    <div class="field">
+                      <label for="pay-card-exp">Expiry (MM / YY)</label>
+                      <input id="pay-card-exp" name="cardExpiry" type="text" inputmode="numeric" maxlength="5" placeholder="MM/YY" data-card-exp>
+                      <span class="bar"></span><span class="error"></span>
+                    </div>
+                    <div class="field">
+                      <label for="pay-card-cvv">CVV</label>
+                      <input id="pay-card-cvv" name="cardCvv" type="password" inputmode="numeric" maxlength="4" placeholder="3 or 4 digits">
+                      <span class="bar"></span><span class="error"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Net Banking Panel -->
+                <div class="co-pay-panel" data-pay-panel="Net Banking">
+                  <div class="field is-select">
+                    <label for="pay-bank">Select your bank</label>
+                    <select id="pay-bank" name="bank">
+                      <option value="State Bank of India">State Bank of India</option>
+                      <option value="HDFC Bank">HDFC Bank</option>
+                      <option value="ICICI Bank">ICICI Bank</option>
+                      <option value="Karur Vysya Bank">Karur Vysya Bank</option>
+                      <option value="IDBI Bank">IDBI Bank</option>
+                      <option value="Indian Bank">Indian Bank</option>
+                      <option value="Axis Bank">Axis Bank</option>
+                    </select>
+                    <span class="bar"></span>
+                  </div>
+                  <p class="small muted mt-2">Your order will be reserved immediately and payment confirmed through your selected bank.</p>
+                </div>
+
+                <!-- Pay on Delivery Panel -->
+                <div class="co-pay-panel" data-pay-panel="Pay on Delivery">
+                  <p class="muted">Pay by cash, UPI QR or debit/credit card right when our team delivers and installs your order at your doorstep, or at our showroom on WGC Road.</p>
+                </div>
+
+                <div class="mt-4">
+                  <button class="btn solid block" type="submit" data-co-submit>
+                    <span data-co-submit-text>Complete Order</span>
+                    <svg class="arrow" viewBox="0 0 22 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 5h21M17 1l4 4-4 4"/></svg>
+                  </button>
+                </div>
+              </div>
+
+            </form>
+          </div>
+
+          <!-- Sticky Summary -->
+          <aside class="co-summary">
+            <span class="eyebrow">Order Summary</span>
+            <div class="co-sum-items" data-cp-items></div>
+
+            <div class="coupon-bar mt-2">
+              <label class="sr-only" for="cp-coupon">Coupon code</label>
+              <input id="cp-coupon" type="text" placeholder="Enter coupon code" data-cp-coupon-input autocomplete="off">
+              <button type="button" data-cp-apply-coupon>Apply</button>
+            </div>
+            <div class="coupon-msg" data-cp-coupon-msg aria-live="polite"></div>
+            <div class="co-coupon-chips" data-cp-coupon-chips></div>
+
+            <div class="checkout-lines mt-2">
+              <div><span>Subtotal</span><span data-cp-sub>&#8377;0</span></div>
+              <div data-cp-disc-row hidden><span>Coupon discount</span><span data-cp-disc>-&#8377;0</span></div>
+              <div><span>Delivery and installation</span><span>Complimentary</span></div>
+              <div class="grand"><span>Total Payable</span><strong data-cp-total>&#8377;0</strong></div>
+            </div>
+
+            <ul class="co-trust">
+              <li>Authorised Sleepwell Gallery and Godrej Interio showroom</li>
+              <li>Official manufacturer warranty with local support</li>
+              <li>Showroom helpline: <a href="tel:+918248893174">+91 82488 93174</a></li>
+            </ul>
+          </aside>
+        </div>
+
+        <!-- Step 3: Confirmation Receipt -->
+        <div class="co-receipt" data-co-receipt hidden>
+          <div class="co-receipt-head">
+            <div class="tick" style="width:66px;height:66px;border-radius:50%;border:1px solid var(--brass);margin:0 auto 20px;display:grid;place-items:center;color:var(--brass)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="28" height="28"><path d="M4 12.5l5 5L20 6.5"/></svg>
+            </div>
+            <span class="order-id" data-rec-id>Order #PCN-000000</span>
+            <h2 class="h2 mt-1">Order confirmed, <em data-rec-name></em>.</h2>
+            <p class="muted mt-2" style="max-width:48ch;margin-left:auto;margin-right:auto">Thank you for choosing P Chinnakannu Nadar Firm. Our showroom team at 274, WGC Road will call you shortly to coordinate your delivery and setup.</p>
+          </div>
+
+          <div class="co-receipt-grid">
+            <div>
+              <span class="eyebrow">Items Ordered</span>
+              <div class="co-rec-items" data-rec-items></div>
+              <div class="checkout-lines mt-2">
+                <div><span>Subtotal</span><span data-rec-sub>&#8377;0</span></div>
+                <div data-rec-disc-row hidden><span>Coupon discount</span><span data-rec-disc>-&#8377;0</span></div>
+                <div><span>Delivery and setup</span><span>Complimentary</span></div>
+                <div class="grand"><span>Total</span><strong data-rec-total>&#8377;0</strong></div>
+              </div>
+            </div>
+            <div>
+              <span class="eyebrow">Delivery and Payment</span>
+              <dl class="info-list light mt-2" data-rec-meta></dl>
+            </div>
+          </div>
+
+          <div class="hero-actions mt-4" style="justify-content:center">
+            <a class="btn solid" href="#" data-rec-wa target="_blank" rel="noopener">Send Receipt on WhatsApp</a>
+            <button class="btn" type="button" onclick="window.print()">Print Invoice</button>
+            <a class="btn" href="collections.html">Continue Shopping</a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script src="assets/js/data.js?v=23"></script>
+  <script src="assets/js/main.js?v=23"></script>
+</body>
+</html>

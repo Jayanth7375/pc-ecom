@@ -937,6 +937,7 @@
         else localStorage.removeItem(this.key);
       } catch (e) {}
       this.syncHeader();
+      window.dispatchEvent(new CustomEvent("pcn-account-change"));
     },
     getUsers() { try { return JSON.parse(localStorage.getItem(this.usersKey)) || []; } catch (e) { return []; } },
     saveUsers(list) { try { localStorage.setItem(this.usersKey, JSON.stringify(list)); } catch (e) {} },
@@ -1155,46 +1156,22 @@
     closeDrawers();
     closeQuickView();
     closeProfileModal();
+    let items, fromCart;
     if (directItems && directItems.length) {
-      checkoutItems = directItems;
-      checkoutFromCart = false;
+      items = directItems;
+      fromCart = false;
     } else {
-      checkoutItems = Cart.items.map(x => ({ ...x }));
-      checkoutFromCart = true;
+      items = Cart.items.map(x => ({ ...x }));
+      fromCart = true;
     }
-    if (!checkoutItems.length) {
+    if (!items.length) {
       toast("Your cart is empty");
       return;
     }
-    const m = $("#checkoutModal");
-    $("[data-co-form-wrap]", m).hidden = false;
-    $("[data-co-aside]", m).hidden = false;
-    $("[data-co-done]", m).hidden = true;
-    $("[data-co-items]", m).innerHTML = checkoutItems.map(it => {
-      const p = PRODUCTS.find(x => x.id === it.id) || { name: it.id, brand: "", price: 0 };
-      const line = (p.price || 0) * it.qty;
-      return `<div class="checkout-item">
-        <div><strong>${p.name}</strong><small>${p.brand} . ${it.size} . Qty ${it.qty}</small></div>
-        <span>${fmtPrice(line)}</span>
-      </div>`;
-    }).join("");
-    const cInp = $("[data-coupon-input]", m);
-    if (cInp) cInp.value = activeCouponCode;
-    updateCheckoutTotals();
-    if (Account.user) {
-      const f = $("[data-checkout-form]", m);
-      if (f) {
-        if (!f.name.value) f.name.value = Account.user.name || "";
-        if (!f.phone.value) f.phone.value = Account.user.phone || "";
-        if (!f.address.value && Account.user.address) f.address.value = Account.user.address;
-        if (Account.user.city) f.city.value = Account.user.city;
-        if (Account.user.pin) f.pin.value = Account.user.pin;
-      }
-    }
-    m.classList.add("is-open");
-    m.setAttribute("aria-hidden", "false");
-    body.classList.add("is-locked");
-    setTimeout(() => { const inp = $("#co-name", m); if (inp) inp.focus(); }, 60);
+    try {
+      sessionStorage.setItem("pcn-checkout", JSON.stringify({ items, fromCart, coupon: activeCouponCode }));
+    } catch (e) {}
+    location.href = "checkout.html";
   }
   function closeCheckout() {
     const m = $("#checkoutModal");
@@ -1241,7 +1218,7 @@
           demo: true
         });
         closeAuthModal();
-        openProfileModal("info");
+        if (body.dataset.page !== "checkout") openProfileModal("info");
         toast("Signed in as Demo Patron");
         return;
       }
@@ -1334,7 +1311,7 @@
         Account.save(user);
         loginForm.reset();
         closeAuthModal();
-        openProfileModal("info");
+        if (body.dataset.page !== "checkout") openProfileModal("info");
         toast(`Welcome back, ${user.name.split(" ")[0]}`);
       });
     }
@@ -1360,7 +1337,7 @@
         Account.save(user);
         signupForm.reset();
         closeAuthModal();
-        openProfileModal("info");
+        if (body.dataset.page !== "checkout") openProfileModal("info");
         toast(`Account created. Welcome, ${user.name.split(" ")[0]}`);
       });
     }
@@ -1842,6 +1819,332 @@
   }
 
   /* ------------------------------------------------------------------
+     Dedicated checkout page (checkout.html)
+     ------------------------------------------------------------------ */
+  function checkoutPage() {
+    const root = $("[data-checkout-page]");
+    if (!root) return;
+    let payload = null;
+    try { payload = JSON.parse(sessionStorage.getItem("pcn-checkout") || "null"); } catch (e) {}
+    const buyParam = new URLSearchParams(location.search).get("buy");
+    let items, fromCart;
+    if (buyParam) {
+      const bp = PRODUCTS.find(x => x.id === buyParam);
+      items = bp ? [{ id: bp.id, size: (bp.sizes && bp.sizes[0]) || "Standard", qty: 1 }] : [];
+      fromCart = false;
+    } else if (payload && Array.isArray(payload.items) && payload.items.length) {
+      items = payload.items;
+      fromCart = !!payload.fromCart;
+    } else {
+      items = Cart.items.map(x => ({ ...x }));
+      fromCart = true;
+    }
+    let couponCode = (payload && payload.coupon) || "";
+
+    const workspace = $("[data-co-workspace]", root);
+    const emptyEl = $("[data-co-empty]", root);
+    const receiptEl = $("[data-co-receipt]", root);
+    const itemsEl = $("[data-cp-items]", root);
+    const couponInput = $("[data-cp-coupon-input]", root);
+    const couponMsg = $("[data-cp-coupon-msg]", root);
+    const chipsWrap = $("[data-cp-coupon-chips]", root);
+    const submitBtn = $("[data-co-submit]", root);
+    const submitText = $("[data-co-submit-text]", root);
+    const form = $("[data-co-page-form]", root);
+
+    const setStep = step => {
+      $$("[data-step-ind]").forEach(li => {
+        const s = Number(li.dataset.stepInd);
+        li.classList.toggle("is-active", s === step);
+        li.classList.toggle("is-done", s < step);
+      });
+    };
+
+    const prefillBtn = $("[data-co-section='1'] [data-open-profile]", root);
+    const prefillUser = () => {
+      if (prefillBtn) {
+        prefillBtn.textContent = Account.user
+          ? `Signed in as ${Account.user.name.split(" ")[0]}`
+          : "Sign in to auto fill";
+      }
+      if (!Account.user || !form) return;
+      if (!form.name.value) form.name.value = Account.user.name || "";
+      if (!form.phone.value) form.phone.value = Account.user.phone || "";
+      if (!form.email.value) form.email.value = Account.user.email || "";
+      if (!form.address.value && Account.user.address) form.address.value = Account.user.address;
+      if (Account.user.city) form.city.value = Account.user.city;
+      if (Account.user.pin) form.pin.value = Account.user.pin;
+    };
+
+    const getPaymentMethod = () => {
+      const checked = $("input[name=paymentMethod]:checked", form);
+      return checked ? checked.value : "UPI";
+    };
+
+    const syncTotals = () => {
+      if (!items.length) {
+        workspace.hidden = true;
+        emptyEl.hidden = false;
+        return { sum: 0, discount: 0, total: 0, coupon: "" };
+      }
+      workspace.hidden = false;
+      emptyEl.hidden = true;
+
+      let sum = 0;
+      itemsEl.innerHTML = items.map((it, k) => {
+        const p = PRODUCTS.find(x => x.id === it.id) || { name: it.id, brand: "", price: 0, image: "" };
+        const line = (p.price || 0) * it.qty;
+        sum += line;
+        return `<div class="co-sum-item">
+          <img src="${p.image}" alt="${p.name}" decoding="async">
+          <div>
+            <h4>${p.name}</h4>
+            <div class="meta">${p.brand} . ${it.size}</div>
+            <div class="qty" style="margin-top:8px">
+              <button type="button" data-cp-qty="${k}" data-d="-1" aria-label="Decrease quantity">&minus;</button>
+              <span>${it.qty}</span>
+              <button type="button" data-cp-qty="${k}" data-d="1" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div class="price">${fmtPrice(line)}</div>
+            <button class="remove-btn" type="button" data-cp-remove="${k}" aria-label="Remove ${p.name}" style="margin:6px 0 0 auto">${ICON.close}</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      const res = calcCoupon(couponCode, sum);
+      const disc = res.valid ? res.discount : 0;
+      const total = Math.max(0, sum - disc);
+      $("[data-cp-sub]", root).textContent = fmtPrice(sum);
+      const discRow = $("[data-cp-disc-row]", root);
+      if (res.valid) {
+        discRow.hidden = false;
+        $("[data-cp-disc]", root).textContent = "-" + fmtPrice(disc);
+        couponMsg.textContent = res.msg;
+      } else {
+        discRow.hidden = true;
+        couponMsg.textContent = couponCode ? res.msg : "";
+      }
+      $("[data-cp-total]", root).textContent = fmtPrice(total);
+
+      const method = getPaymentMethod();
+      submitText.textContent = method === "Pay on Delivery"
+        ? `Confirm Order . ${fmtPrice(total)}`
+        : `Pay ${fmtPrice(total)} via ${method}`;
+
+      try {
+        sessionStorage.setItem("pcn-checkout", JSON.stringify({ items, fromCart, coupon: couponCode }));
+      } catch (e) {}
+      return { sum, discount: disc, total, coupon: res.valid ? res.code : "" };
+    };
+
+    if (chipsWrap && COUPONS.length) {
+      chipsWrap.innerHTML = COUPONS.map(c => `<button type="button" data-cp-chip="${c.code}">${c.code}</button>`).join("");
+    }
+    if (couponInput && couponCode) couponInput.value = couponCode;
+
+    root.addEventListener("click", e => {
+      const q = e.target.closest("[data-cp-qty]");
+      if (q) {
+        const idx = Number(q.dataset.cpQty);
+        if (items[idx]) { items[idx].qty = Math.max(1, items[idx].qty + Number(q.dataset.d)); syncTotals(); }
+        return;
+      }
+      const r = e.target.closest("[data-cp-remove]");
+      if (r) { items.splice(Number(r.dataset.cpRemove), 1); syncTotals(); return; }
+      const chip = e.target.closest("[data-cp-chip]");
+      if (chip) {
+        couponCode = chip.dataset.cpChip;
+        if (couponInput) couponInput.value = couponCode;
+        syncTotals();
+        return;
+      }
+      if (e.target.closest("[data-cp-apply-coupon]")) {
+        couponCode = (couponInput ? couponInput.value : "").trim().toUpperCase();
+        syncTotals();
+        return;
+      }
+      const suf = e.target.closest("[data-upi-suffix]");
+      if (suf) {
+        const upi = $("#pay-upi", form);
+        if (upi) {
+          const base = upi.value.trim().split("@")[0] || "patron";
+          upi.value = base + suf.dataset.upiSuffix;
+          upi.focus();
+        }
+      }
+    });
+
+    /* Delivery mode toggle */
+    $$("input[name=deliveryMode]", form).forEach(r => r.addEventListener("change", () => {
+      const pickup = r.value.startsWith("Showroom Pickup");
+      $$("[data-addr-field]", form).forEach(f => {
+        f.hidden = pickup;
+        const inp = $("input", f);
+        if (inp && f.querySelector("label").getAttribute("for") !== "cp-landmark") inp.required = !pickup;
+      });
+    }));
+
+    /* Payment method tabs */
+    $$("input[name=paymentMethod]", form).forEach(r => r.addEventListener("change", () => {
+      const val = r.value;
+      $$(".co-pay-tab", form).forEach(t => t.classList.toggle("is-active", $("input", t).checked));
+      $$("[data-pay-panel]", form).forEach(p => p.classList.toggle("is-active", p.dataset.payPanel === val));
+      setStep(2);
+      syncTotals();
+    }));
+
+    /* Card formatting */
+    const cardNum = $("[data-card-num]", form);
+    if (cardNum) {
+      cardNum.addEventListener("input", () => {
+        const digits = cardNum.value.replace(/\D/g, "").slice(0, 16);
+        cardNum.value = digits.replace(/(.{4})/g, "$1 ").trim();
+      });
+    }
+    const cardExp = $("[data-card-exp]", form);
+    if (cardExp) {
+      cardExp.addEventListener("input", () => {
+        const digits = cardExp.value.replace(/\D/g, "").slice(0, 4);
+        cardExp.value = digits.length > 2 ? digits.slice(0, 2) + "/" + digits.slice(2) : digits;
+      });
+    }
+
+    $$(".field", form).forEach(f => {
+      const i = $("input, select, textarea", f);
+      if (i) i.addEventListener("blur", () => { if (i.value) validateField(f); });
+      if (i) i.addEventListener("input", () => { if (f.classList.contains("has-error")) validateField(f); });
+    });
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const deliveryFields = $$('[data-co-section="1"] .field', form).filter(f => !f.hidden);
+      const okDelivery = deliveryFields.map(validateField).every(Boolean);
+      if (!okDelivery) {
+        const first = $('[data-co-section="1"] .has-error input', form);
+        if (first) first.focus();
+        return;
+      }
+
+      const method = getPaymentMethod();
+      let paymentDetail = method;
+      if (method === "UPI") {
+        const upiInp = $("#pay-upi", form);
+        const v = upiInp.value.trim();
+        const f = upiInp.closest(".field");
+        if (!v || !/^[\w.-]+@[\w.-]+$/.test(v)) {
+          f.classList.add("has-error");
+          $(".error", f).textContent = "Please enter a valid UPI ID (for example name@okicici).";
+          upiInp.focus();
+          return;
+        }
+        f.classList.remove("has-error");
+        paymentDetail = `UPI (${v})`;
+      } else if (method === "Card") {
+        const num = $("#pay-card-num", form), nm = $("#pay-card-name", form), exp = $("#pay-card-exp", form), cvv = $("#pay-card-cvv", form);
+        const rawNum = num.value.replace(/\s+/g, "");
+        const checkField = (inp, cond, msg) => {
+          const f = inp.closest(".field");
+          f.classList.toggle("has-error", !cond);
+          $(".error", f).textContent = cond ? "" : msg;
+          return cond;
+        };
+        const okC = [
+          checkField(num, rawNum.length >= 12, "Enter a valid card number."),
+          checkField(nm, nm.value.trim().length >= 2, "Enter the name printed on card."),
+          checkField(exp, /^(0[1-9]|1[0-2])\/\d{2}$/.test(exp.value.trim()), "Enter expiry as MM/YY."),
+          checkField(cvv, /^\d{3,4}$/.test(cvv.value.trim()), "Enter a 3 or 4 digit CVV.")
+        ].every(Boolean);
+        if (!okC) { const first = $('[data-pay-panel="Card"] .has-error input', form); if (first) first.focus(); return; }
+        paymentDetail = `Card ending in ${rawNum.slice(-4)}`;
+      } else if (method === "Net Banking") {
+        paymentDetail = `Net Banking (${$("#pay-bank", form).value})`;
+      }
+
+      const data = Object.fromEntries(new FormData(form).entries());
+      const totals = syncTotals();
+      submitBtn.disabled = true;
+      submitText.textContent = method === "Pay on Delivery" ? "Confirming order..." : "Verifying payment...";
+
+      setTimeout(() => {
+        const orderId = "PCN-" + Math.floor(100000 + Math.random() * 900000);
+        const status = method === "Pay on Delivery" ? "Confirmed (Pay on Delivery)" : `Paid via ${method}`;
+        const orderObj = {
+          orderId,
+          status,
+          items: items.map(x => ({ ...x })),
+          subtotal: totals.sum,
+          discount: totals.discount,
+          coupon: totals.coupon,
+          total: totals.total,
+          customer: {
+            name: data.name,
+            phone: data.phone,
+            email: data.email || "",
+            deliveryMode: data.deliveryMode,
+            address: data.deliveryMode.startsWith("Showroom Pickup")
+              ? "Showroom Pickup at 274, WGC Road, Thoothukudi 628002"
+              : `${data.address}${data.landmark ? ", " + data.landmark : ""}, ${data.city} ${data.pin}`,
+            slot: data.slot,
+            payment: paymentDetail
+          },
+          at: new Date().toISOString()
+        };
+
+        try {
+          const orders = JSON.parse(localStorage.getItem("pcn-orders") || "[]");
+          orders.push(orderObj);
+          localStorage.setItem("pcn-orders", JSON.stringify(orders.slice(-20)));
+          sessionStorage.removeItem("pcn-checkout");
+        } catch (err) {}
+        if (fromCart) Cart.clear();
+
+        /* Render Confirmation Receipt */
+        workspace.hidden = true;
+        receiptEl.hidden = false;
+        setStep(3);
+        $("[data-rec-id]", receiptEl).textContent = `Order #${orderId}`;
+        $("[data-rec-name]", receiptEl).textContent = data.name.split(" ")[0];
+        $("[data-rec-items]", receiptEl).innerHTML = orderObj.items.map(it => {
+          const p = PRODUCTS.find(x => x.id === it.id) || { name: it.id, brand: "", price: 0, image: "" };
+          return `<div class="co-sum-item">
+            <img src="${p.image}" alt="${p.name}">
+            <div><h4>${p.name}</h4><div class="meta">${p.brand} . ${it.size} . Qty ${it.qty}</div></div>
+            <div class="price">${fmtPrice((p.price || 0) * it.qty)}</div>
+          </div>`;
+        }).join("");
+        $("[data-rec-sub]", receiptEl).textContent = fmtPrice(totals.sum);
+        if (totals.discount > 0) {
+          $("[data-rec-disc-row]", receiptEl).hidden = false;
+          $("[data-rec-disc]", receiptEl).textContent = "-" + fmtPrice(totals.discount);
+        }
+        $("[data-rec-total]", receiptEl).textContent = fmtPrice(totals.total);
+        $("[data-rec-meta]", receiptEl).innerHTML = `
+          <div><dt>Status</dt><dd>${status}</dd></div>
+          <div><dt>Payment</dt><dd>${paymentDetail}</dd></div>
+          <div><dt>Customer</dt><dd>${data.name}<br>${data.phone}</dd></div>
+          <div><dt>Delivery</dt><dd>${orderObj.customer.deliveryMode}<br>${orderObj.customer.address}</dd></div>
+          <div><dt>Time Slot</dt><dd>${data.slot}</dd></div>`;
+
+        const lines = orderObj.items.map((it, k) => {
+          const p = PRODUCTS.find(x => x.id === it.id) || { name: it.id, brand: "", price: 0 };
+          return `${k + 1}. ${p.name} (${p.brand}), Size: ${it.size}, Qty: ${it.qty} . ${fmtPrice((p.price || 0) * it.qty)}`;
+        });
+        const waMsg = `Hello ${SITE.name}, my order #${orderId} is confirmed.\n\nItems:\n${lines.join("\n")}${totals.coupon ? `\nCoupon: ${totals.coupon} (-${fmtPrice(totals.discount)})` : ""}\nTotal: ${fmtPrice(totals.total)}\nPayment: ${paymentDetail}\n\nCustomer:\n${data.name} (${data.phone})\n${orderObj.customer.address}\nPreferred slot: ${data.slot}`;
+        $("[data-rec-wa]", receiptEl).setAttribute("href", waLink(waMsg));
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      }, 550);
+    });
+
+    prefillUser();
+    syncTotals();
+    setStep(1);
+    window.addEventListener("pcn-account-change", prefillUser);
+    window.addEventListener("storage", e => { if (e.key === Account.key) { Account.load(); prefillUser(); } });
+  }
+
+  /* ------------------------------------------------------------------
      Init
      ------------------------------------------------------------------ */
   renderLayout();
@@ -1853,6 +2156,7 @@
   enquiryEvents();
   quickViewEvents();
   collectionsPage();
+  checkoutPage();
   sleepFinder();
   testimonials();
   lightbox();

@@ -1206,8 +1206,9 @@ h1, h2, h3, h4, h5, p, figure, blockquote { margin: 0; }
   .t-item::before { left: 7px; top: 70px; }
   .t-item:nth-child(even) .t-media { order: 0; }
   .contact-cards { grid-template-columns: 1fr; }
-  .finder-aside { min-height: 40vh; }
-  .finder-main { padding-top: 60px; }
+  .finder-aside { min-height: 0; display: flex; align-items: flex-end; }
+  .finder-aside-text { position: relative; inset: auto; width: 100%; padding: calc(var(--header-h) + 32px) var(--gutter) 32px; }
+  .finder-main { padding-top: 40px; }
   .qv-media { min-height: 340px; }
   .insta-grid { grid-template-columns: repeat(3, 1fr); }
   .hero-meta { display: none; }
@@ -2141,7 +2142,9 @@ img { max-width: 100%; }
   .co-receipt-details .info-list > div { grid-template-columns: 1fr; gap: 4px; padding: 12px 0; }
   .co-receipt-head { padding-bottom: 24px; }
   .co-receipt-grid { padding-top: 24px; gap: 26px; }
-  .finder-aside { min-height: 200px; }
+  .finder-aside { min-height: 0; }
+  .finder-aside-text { padding: calc(var(--header-h) + 24px) var(--gutter) 24px; }
+  .finder-aside-text .lead { font-size: 13.8px; line-height: 1.52; margin-top: 10px; }
   .finder-main { padding: 26px var(--gutter) 44px; }
   .option { min-height: 58px; padding: 14px 16px; }
 }

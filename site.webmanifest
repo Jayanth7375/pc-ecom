@@ -1,0 +1,10 @@
+{
+  "name": "P Chinnakannu Nadar Firm",
+  "short_name": "PCN Firm",
+  "description": "Sleepwell Gallery and Godrej Interio, Thoothukudi. Since 1947.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f7f2ea",
+  "theme_color": "#15120f",
+  "icons": [{ "src": "assets/img/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

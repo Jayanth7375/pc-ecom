@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    Site configuration and catalogue data
    Edit this file to update business details, hours and products.
    ========================================================================== */
@@ -37,14 +37,14 @@ window.SITE = {
 };
 
 window.CATEGORIES = [
+  { id: "lockers-locks", label: "Lockers & Locks", brand: "Godrej" },
+  { id: "travel", label: "Bags and Luggage", brand: "American Tourister" },
   { id: "mattresses", label: "Mattresses", brand: "Sleepwell" },
-  { id: "sofas", label: "Sofas and Seating", brand: "Godrej Interio" },
-  { id: "beds", label: "Beds", brand: "Godrej Interio" },
-  { id: "storage", label: "Wardrobes and Storage", brand: "Godrej Interio" },
-  { id: "dining", label: "Dining", brand: "Godrej Interio" },
-  { id: "office", label: "Office and Study", brand: "Godrej Interio" },
-  { id: "sleep-essentials", label: "Sleep Essentials", brand: "Sleepwell" },
-  { id: "travel", label: "Travel and Luggage", brand: "American Tourister" }
+  { id: "beds", label: "Cot / Beds", brand: "Godrej Interio" },
+  { id: "storage", label: "Wardrobes & Storage", brand: "Godrej Interio" },
+  { id: "sofas", label: "Sofas & Seating", brand: "Godrej Interio" },
+  { id: "office", label: "Home & Office Furnitures", brand: "Godrej Interio" },
+  { id: "home-essentials", label: "Home Essentials / Decors", brand: "PCNF" }
 ];
 
 window.PRODUCTS = [

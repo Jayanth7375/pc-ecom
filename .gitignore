@@ -1,4 +1,7 @@
 .DS_Store
 Thumbs.db
-node_modules/
 *.log
+backend/node_modules/
+backend/.env
+backend/.env.*.local
+frontend/assets/img/uploads/

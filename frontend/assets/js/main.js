@@ -1,11 +1,20 @@
 /* ==========================================================================
    P Chinnakannu Nadar Firm . Interactions
    ========================================================================== */
-(function () {
+(async function () {
   "use strict";
 
   const SITE = window.SITE;
   const PRODUCTS = window.PRODUCTS || [];
+  try {
+    const res = await fetch("/api/products");
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.products)) {
+        PRODUCTS.splice(0, PRODUCTS.length, ...data.products);
+      }
+    }
+  } catch (_) {}
   const CATEGORIES = window.CATEGORIES || [];
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
@@ -1304,51 +1313,73 @@
 
     const loginForm = $("[data-login-form]");
     if (loginForm) {
-      loginForm.addEventListener("submit", e => {
+      loginForm.addEventListener("submit", async e => {
         e.preventDefault();
         const ok = $$(".field", loginForm).map(validateField).every(Boolean);
         if (!ok) return;
         const contact = loginForm.contact.value.trim();
-        const existing = Account.getUsers().find(u => u.email === contact || u.phone === contact);
-        const user = existing || {
-          name: contact.includes("@") ? contact.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase()) : "Showroom Patron",
-          phone: contact.includes("@") ? "" : contact,
-          email: contact.includes("@") ? contact : "",
-          city: "Thoothukudi",
-          pin: "628002",
-          tier: "Showroom Member"
-        };
-        Account.save(user);
-        loginForm.reset();
-        closeAuthModal();
-        if (body.dataset.page !== "checkout") openProfileModal("info");
-        toast(`Welcome back, ${user.name.split(" ")[0]}`);
+        const password = loginForm.password ? loginForm.password.value : "";
+
+        try {
+          const res = await fetch("/api/auth/login", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: contact, password })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            toast(data.error || "Unable to sign in");
+            return;
+          }
+          if (data.user?.role === "admin") {
+            window.location.href = "admin.html";
+            return;
+          }
+          Account.save({ ...data.user, city: "Thoothukudi", pin: "628002", tier: "Patron Member" });
+          loginForm.reset();
+          closeAuthModal();
+          if (body.dataset.page !== "checkout") openProfileModal("info");
+          toast(`Welcome back, ${data.user.name.split(" ")[0]}`);
+        } catch (_) {
+          toast("Unable to connect to server");
+        }
       });
     }
 
     const signupForm = $("[data-signup-form]");
     if (signupForm) {
-      signupForm.addEventListener("submit", e => {
+      signupForm.addEventListener("submit", async e => {
         e.preventDefault();
         const ok = $$(".field", signupForm).map(validateField).every(Boolean);
         if (!ok) return;
-        const user = {
+        const payload = {
           name: signupForm.name.value.trim(),
           phone: signupForm.phone.value.trim(),
           email: signupForm.email.value.trim(),
-          address: "",
-          city: "Thoothukudi",
-          pin: "628002",
-          tier: "Patron Member"
+          password: signupForm.password ? signupForm.password.value : ""
         };
-        const users = Account.getUsers().filter(x => x.email !== user.email && x.phone !== user.phone);
-        users.push(user);
-        Account.saveUsers(users);
-        Account.save(user);
-        signupForm.reset();
-        closeAuthModal();
-        if (body.dataset.page !== "checkout") openProfileModal("info");
-        toast(`Account created. Welcome, ${user.name.split(" ")[0]}`);
+
+        try {
+          const res = await fetch("/api/auth/signup", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            toast(data.error || "Unable to create account");
+            return;
+          }
+          Account.save({ ...data.user, city: "Thoothukudi", pin: "628002", tier: "Patron Member" });
+          signupForm.reset();
+          closeAuthModal();
+          if (body.dataset.page !== "checkout") openProfileModal("info");
+          toast(`Account created. Welcome, ${data.user.name.split(" ")[0]}`);
+        } catch (_) {
+          toast("Unable to connect to server");
+        }
       });
     }
 
